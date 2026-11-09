@@ -7,7 +7,6 @@ import {
   ShoppingBag, 
   Calendar, 
   Clock, 
-  CalendarX, 
   BarChart3, 
   PieChart as PieChartIcon,
   TrendingUp,
@@ -15,7 +14,10 @@ import {
   Sparkles,
   ArrowRight,
   Phone,
-  Check
+  CheckCircle2,
+  ChevronRight,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -44,7 +46,7 @@ export default function Dashboard() {
   const [ingresosProductos, setIngresosProductos] = useState(0);
   const [clientWaiting, setClientWaiting] = useState(false);
 
-  // Estados para graficas de Recharts (HU-13 / Requisito 4)
+  // Estados para gráficas de Recharts (HU-13)
   const [statsData, setStatsData] = useState({ weeklyComparison: [], clientProportion: [] });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
@@ -55,7 +57,7 @@ export default function Dashboard() {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
       currency: 'COP',
-      minimumFractionDigits: 0
+      maximumFractionDigits: 0
     }).format(amount);
   };
 
@@ -112,9 +114,9 @@ export default function Dashboard() {
       const response = await fetch('https://davesapp.onrender.com/api/dashboard');
       const result = await response.json();
       if (result.success) {
-        setClientesAtendidos(result.clientesAtendidos);
-        setIngresosServicios(result.ingresosServicios);
-        setIngresosProductos(result.ingresosProductos);
+        setClientesAtendidos(result.clientesAtendidos || 0);
+        setIngresosServicios(result.ingresosServicios || 0);
+        setIngresosProductos(result.ingresosProductos || 0);
       }
     } catch (error) {
       console.error('Error fetching dashboard:', error);
@@ -133,7 +135,7 @@ export default function Dashboard() {
     try {
       const res = await fetch('https://davesapp.onrender.com/api/clients');
       const result = await res.json();
-      if (result.success) setClients(result.data);
+      if (result.success) setClients(result.data || []);
     } catch (error) {
       console.error('Error fetching clients:', error);
     }
@@ -143,7 +145,9 @@ export default function Dashboard() {
     try {
       const res = await fetch('https://davesapp.onrender.com/api/inventory');
       const result = await res.json();
-      if (result.success) setProducts(result.data.filter(p => p.stock > 0));
+      if (result.success && result.data) {
+        setProducts(result.data.filter(p => p.stock > 0));
+      }
     } catch (error) {
       console.error('Error fetching inventory:', error);
     }
@@ -155,7 +159,7 @@ export default function Dashboard() {
     try {
       const res = await fetch('https://davesapp.onrender.com/api/appointments');
       const result = await res.json();
-      if (result.success) {
+      if (result.success && result.data) {
         setAppointments(result.data.filter(a => a.status === 'PENDIENTE'));
       }
     } catch (error) {
@@ -164,7 +168,6 @@ export default function Dashboard() {
   };
 
   const fetchStats = async () => {
-    setIsLoadingStats(true);
     try {
       const res = await fetch('https://davesapp.onrender.com/api/dashboard/stats');
       const result = await res.json();
@@ -187,11 +190,22 @@ export default function Dashboard() {
     fetchAppointments();
     fetchStats();
 
+    // Fallbacks para asegurar que los estados de carga nunca se queden pegados
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+      setIsLoadingTransactions(false);
+      setIsLoadingStats(false);
+    }, 4000);
+
     const pollingInterval = setInterval(() => {
       fetchStatus();
       fetchAppointments();
     }, 15000);
-    return () => clearInterval(pollingInterval);
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(pollingInterval);
+    };
   }, []);
 
   const handleQuickCut = async () => {
@@ -203,7 +217,7 @@ export default function Dashboard() {
         amount: 15000,
         clientCategory: 'HABITUAL',
         clientId: quickClientId,
-        description: 'Corte rapido',
+        description: 'Corte tradicional',
       };
     } else {
       payload = { 
@@ -211,7 +225,7 @@ export default function Dashboard() {
         amount: 15000, 
         clientCategory: 'NUEVO', 
         clientName: 'Cliente de Paso', 
-        description: 'Corte rapido', 
+        description: 'Corte tradicional', 
         seasonTag: 'Ninguna' 
       };
     }
@@ -252,7 +266,7 @@ export default function Dashboard() {
       amount: product.salePrice,
       clientCategory: 'NUEVO',
       clientName: 'Cliente de Paso',
-      description: `Venta rapida de vitrina: ${product.name}`,
+      description: `Venta vitrina: ${product.name}`,
       productId: product.id
     };
 
@@ -319,27 +333,27 @@ export default function Dashboard() {
     switch (statusStr?.toUpperCase()) {
       case 'LIBRE':
         return {
-          bg: 'bg-green-500/15 border-green-500/30 text-green-400',
-          dot: 'bg-green-400',
+          bg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+          dot: 'bg-emerald-400',
           label: 'Libre para corte'
         };
       case 'OCUPADO':
         return {
-          bg: 'bg-yellow-500/15 border-yellow-500/30 text-yellow-400',
-          dot: 'bg-yellow-400',
-          label: 'Cliente en silla'
+          bg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+          dot: 'bg-amber-400',
+          label: 'Silla ocupada'
         };
       case 'ALMUERZO':
         return {
-          bg: 'bg-red-500/15 border-red-500/30 text-red-400',
-          dot: 'bg-red-400',
+          bg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+          dot: 'bg-rose-400',
           label: 'En almuerzo'
         };
       default:
         return {
-          bg: 'bg-gray-500/15 border-gray-500/30 text-gray-400',
-          dot: 'bg-gray-400',
-          label: 'Sin estado'
+          bg: 'bg-stone-500/15 border-stone-500/30 text-stone-400',
+          dot: 'bg-stone-400',
+          label: 'Conectando'
         };
     }
   };
@@ -348,98 +362,100 @@ export default function Dashboard() {
   const progressPercentage = Math.min(Math.max((ingresosHoy / META_DIARIA) * 100, 0), 100);
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-3.5 sm:p-5 md:p-8 space-y-6 sm:space-y-8 animate-fade-in">
+    <div className="w-full max-w-7xl mx-auto p-3.5 sm:p-5 md:p-8 space-y-6 animate-fade-in pb-24 md:pb-8">
       
-      {/* BANNER DE TIMBRE VIRTUAL (ALERTA PRIORITARIA) */}
+      {/* ALERTA DE TIMBRE VIRTUAL */}
       {clientWaiting && (
-        <div className="bg-gradient-to-r from-[#E29547]/25 via-[#2C1E16] to-[#E29547]/20 border-2 border-[#E29547] rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-pulse">
+        <div className="bg-[#2C1E16] border-2 border-[#E29547] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-fade-in">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-[#E29547] text-white flex items-center justify-center shrink-0 shadow-lg shadow-[#E29547]/40">
-              <Bell className="w-6 h-6 animate-bounce" />
+            <div className="w-11 h-11 rounded-xl bg-[#E29547] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#E29547]/30">
+              <Bell className="w-5 h-5" />
             </div>
             <div>
-              <p className="font-bold text-white text-base sm:text-lg leading-tight">
-                Cliente tocando el timbre
-              </p>
-              <p className="text-[#E29547] text-xs sm:text-sm mt-0.5 font-medium">
-                Hay alguien esperando ser atendido en la entrada.
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <p className="font-bold text-white text-sm sm:text-base">
+                  Cliente en espera en la entrada
+                </p>
+              </div>
+              <p className="text-stone-400 text-xs mt-0.5">
+                Han tocado el timbre virtual desde la Vista Cliente.
               </p>
             </div>
           </div>
           <button
             onClick={handleClearAlert}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#E29547] hover:bg-[#F2A65A] text-white px-5 py-3 rounded-xl text-sm font-bold transition-all shadow-md active:scale-95 shrink-0"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#E29547] hover:bg-[#F2A65A] text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md active:scale-95 shrink-0"
           >
-            <X className="w-4 h-4" />
-            <span>Atender / Descartar</span>
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Atendido / Descartar</span>
           </button>
         </div>
       )}
 
-      {/* ENCABEZADO PRINCIPAL Y ESTADO DEL LOCAL */}
+      {/* HEADER PRINCIPAL + CONTROL DE DISPONIBILIDAD */}
       <section className="bg-[#2C1E16] rounded-2xl border border-[#3A2A1E] p-4 sm:p-6 shadow-xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold text-[#E29547] uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              Panel de Administracion
+              Panel de Administración
             </span>
-            <span className="text-white/30 text-xs">|</span>
-            <span className="text-white/50 text-xs">
+            <span className="text-stone-600 text-xs">|</span>
+            <span className="text-stone-400 text-xs capitalize">
               {new Date().toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })}
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Resumen Operativo
-          </h2>
-          <p className="text-white/60 text-xs sm:text-sm mt-0.5">
-            Control de caja, cortes de paso y disponibilidad del salon.
+          </h1>
+          <p className="text-stone-400 text-xs sm:text-sm mt-0.5">
+            Punto de control diario de atención y caja
           </p>
         </div>
 
-        {/* SEMAFORO Y SELECTOR DE ESTADO MOVIL / ESCRITORIO */}
-        <div className="w-full lg:w-auto bg-[#1A120D] p-3 sm:p-3.5 rounded-xl border border-[#3A2A1E] flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">
-              Disponibilidad:
+        {/* SELECTOR SEGMENTADO DE DISPONIBILIDAD */}
+        <div className="w-full lg:w-auto bg-[#1A120D] p-1.5 rounded-xl border border-[#3A2A1E] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-2 px-2.5 py-1">
+            <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+              Estado:
             </span>
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${statusBadge.bg}`}>
-              <span className={`w-2 h-2 rounded-full ${statusBadge.dot} animate-ping`} />
-              <span className={`w-2 h-2 rounded-full ${statusBadge.dot}`} />
-              <span className="uppercase">{localStatus?.status || 'Conectando'}</span>
+            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusBadge.bg}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} />
+              <span className="uppercase">{localStatus?.status || 'Libre'}</span>
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 w-full">
+          <div className="grid grid-cols-3 gap-1">
             <button
               onClick={() => updateStatus('LIBRE')}
-              disabled={isUpdating || !localStatus}
-              className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
+              disabled={isUpdating}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 ${
                 localStatus?.status === 'LIBRE'
-                  ? 'bg-green-500 text-white border-green-400 shadow-md shadow-green-500/20'
-                  : 'bg-[#2C1E16] text-green-400/80 border-green-500/20 hover:bg-green-500/10'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'bg-[#2C1E16] text-stone-400 hover:text-white hover:bg-[#3A2A1E]'
               }`}
             >
               Libre
             </button>
             <button
               onClick={() => updateStatus('OCUPADO')}
-              disabled={isUpdating || !localStatus}
-              className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
+              disabled={isUpdating}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 ${
                 localStatus?.status === 'OCUPADO'
-                  ? 'bg-yellow-500 text-black border-yellow-400 shadow-md shadow-yellow-500/20'
-                  : 'bg-[#2C1E16] text-yellow-400/80 border-yellow-500/20 hover:bg-yellow-500/10'
+                  ? 'bg-amber-600 text-white shadow-md'
+                  : 'bg-[#2C1E16] text-stone-400 hover:text-white hover:bg-[#3A2A1E]'
               }`}
             >
               Ocupado
             </button>
             <button
               onClick={() => updateStatus('ALMUERZO')}
-              disabled={isUpdating || !localStatus}
-              className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
+              disabled={isUpdating}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 ${
                 localStatus?.status === 'ALMUERZO'
-                  ? 'bg-red-500 text-white border-red-400 shadow-md shadow-red-500/20'
-                  : 'bg-[#2C1E16] text-red-400/80 border-red-500/20 hover:bg-red-500/10'
+                  ? 'bg-rose-600 text-white shadow-md'
+                  : 'bg-[#2C1E16] text-stone-400 hover:text-white hover:bg-[#3A2A1E]'
               }`}
             >
               Almuerzo
@@ -448,39 +464,54 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* ACCIONES RAPIDAS (CORTE 1-TAP Y VENTA VITRINA) - MAXIMA PRIORIDAD MOVIL */}
-      <section className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 transition-colors hover:border-[#E29547]/50">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 flex items-center justify-center text-[#E29547]">
+      {/* ACCIONES RÁPIDAS (1-TAP POS HERRAMIENTA OPERATIVA HERO) */}
+      <section className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
               <Scissors className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Acciones Rapidas 1-Tap</h3>
-              <p className="text-xs text-white/50">Cobro de corte al instante y venta directa de mostrador</p>
+              <h2 className="text-base sm:text-lg font-bold text-white">
+                Cobro Rápido 1-Tap
+              </h2>
+              <p className="text-xs text-stone-400">
+                Registra la venta sin salir al módulo de caja
+              </p>
             </div>
           </div>
+          <span className="text-[11px] font-semibold text-stone-400 bg-[#1A120D] px-2.5 py-1 rounded-full border border-[#3A2A1E]">
+            Atención Express
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
-          {/* Bloque 1: Corte Rapido ($15.000) */}
-          <div className="bg-[#1A120D] p-4 rounded-xl border border-[#3A2A1E] flex flex-col justify-between gap-3">
+          {/* Tarjeta 1: Corte Rápido ($15.000 COP) */}
+          <div className="bg-[#1A120D] p-4 sm:p-5 rounded-xl border border-[#3A2A1E] flex flex-col justify-between gap-4">
             <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <span className="text-xs font-semibold text-white/80">Corte Tradicional</span>
-                <span className="text-xs font-bold text-[#E29547] bg-[#E29547]/15 px-2 py-0.5 rounded">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-bold text-stone-300 uppercase tracking-wider">
+                  Corte Tradicional
+                </span>
+                <span className="text-xs font-black text-[#E29547] bg-[#E29547]/15 border border-[#E29547]/30 px-2.5 py-0.5 rounded-md">
                   $15.000 COP
                 </span>
               </div>
+              
+              <label className="block text-[11px] text-stone-400 mb-1">
+                Asignar a Cliente (Opcional)
+              </label>
               <select
                 value={quickClientId}
                 onChange={(e) => setQuickClientId(e.target.value)}
-                className="bg-[#2C1E16] text-white text-xs sm:text-sm p-3 rounded-lg w-full border border-[#3A2A1E] focus:outline-none focus:ring-2 focus:ring-[#E29547]/70"
+                className="w-full bg-[#2C1E16] text-white text-xs sm:text-sm p-3 rounded-xl border border-[#3A2A1E] focus:border-[#E29547] outline-none transition-all"
               >
-                <option value="">Cliente de Paso (Anonimo)</option>
+                <option value="">Cliente de Paso (Anónimo)</option>
                 {clients.map(c => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.visitCount || 1} visitas)</option>
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.visitCount || 1} visitas)
+                  </option>
                 ))}
               </select>
             </div>
@@ -488,29 +519,46 @@ export default function Dashboard() {
             <button
               onClick={handleQuickCut}
               disabled={isQuickCutting}
-              className="w-full bg-[#E29547] hover:bg-[#F2A65A] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-all shadow-md shadow-[#E29547]/20 active:scale-95 disabled:opacity-50 text-sm sm:text-base"
+              className="w-full bg-[#E29547] hover:bg-[#F2A65A] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md shadow-[#E29547]/20 active:scale-95 disabled:opacity-50 text-sm"
             >
-              <Scissors className="w-5 h-5 shrink-0" />
-              <span>{isQuickCutting ? 'Registrando cobro...' : 'Cobrar Corte Rapido ($15.000)'}</span>
+              {isQuickCutting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Registrando cobro...</span>
+                </>
+              ) : (
+                <>
+                  <Scissors className="w-4 h-4" />
+                  <span>Cobrar Corte ($15.000)</span>
+                </>
+              )}
             </button>
           </div>
 
-          {/* Bloque 2: Venta Rapida de Vitrina */}
-          <div className="bg-[#1A120D] p-4 rounded-xl border border-[#3A2A1E] flex flex-col justify-between gap-3">
+          {/* Tarjeta 2: Venta Rápida de Mostrador (Vitrina) */}
+          <div className="bg-[#1A120D] p-4 sm:p-5 rounded-xl border border-[#3A2A1E] flex flex-col justify-between gap-4">
             <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <span className="text-xs font-semibold text-white/80">Venta de Mostrador</span>
-                <span className="text-xs text-white/50">{products.length} productos con stock</span>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-bold text-stone-300 uppercase tracking-wider">
+                  Artículo de Vitrina
+                </span>
+                <span className="text-xs text-stone-400">
+                  {products.length} productos disponibles
+                </span>
               </div>
+
+              <label className="block text-[11px] text-stone-400 mb-1">
+                Seleccionar Producto
+              </label>
               <select
                 value={quickProductId}
                 onChange={(e) => setQuickProductId(e.target.value)}
-                className="bg-[#2C1E16] text-white text-xs sm:text-sm p-3 rounded-lg w-full border border-[#3A2A1E] focus:outline-none focus:ring-2 focus:ring-[#E29547]/70"
+                className="w-full bg-[#2C1E16] text-white text-xs sm:text-sm p-3 rounded-xl border border-[#3A2A1E] focus:border-[#E29547] outline-none transition-all"
               >
-                <option value="">Seleccionar articulo de vitrina...</option>
+                <option value="">Selecciona producto a vender...</option>
                 {products.map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} - {formatCOP(p.salePrice)} (Disp: {p.stock})
+                    {p.name} - {formatCOP(p.salePrice)} (Stock: {p.stock})
                   </option>
                 ))}
               </select>
@@ -519,24 +567,33 @@ export default function Dashboard() {
             <button
               onClick={handleQuickSale}
               disabled={!quickProductId || isQuickSelling}
-              className="w-full bg-[#3A2A1E] hover:bg-[#4A3728] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-all border border-[#E29547]/30 shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-sm sm:text-base"
+              className="w-full bg-[#3A2A1E] hover:bg-[#4A3728] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all border border-[#E29547]/30 shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-sm"
             >
-              <ShoppingBag className="w-5 h-5 text-[#E29547] shrink-0" />
-              <span>{isQuickSelling ? 'Procesando salida...' : 'Confirmar Venta de Producto'}</span>
+              {isQuickSelling ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Procesando venta...</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-4 h-4 text-[#E29547]" />
+                  <span>Confirmar Venta</span>
+                </>
+              )}
             </button>
           </div>
 
         </div>
       </section>
 
-      {/* METRICAS PRINCIPALES (TARJETAS KPI) */}
+      {/* MÉTRICAS PRINCIPALES (TARJETAS KPI - CALMAS Y JERÁRQUICAS) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         
-        {/* Tarjeta 1: Ingresos de Hoy */}
-        <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[#E29547]/50">
+        {/* KPI 1: Ingresos de Hoy */}
+        <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
                 Ingresos de Hoy
               </span>
               <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
@@ -545,28 +602,28 @@ export default function Dashboard() {
             </div>
 
             {isLoadingTransactions ? (
-              <p className="text-2xl font-bold text-white/40 my-3">Cargando...</p>
+              <p className="text-3xl font-black text-stone-500 my-2">{formatCOP(ingresosHoy)}</p>
             ) : (
               <>
-                <p className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${ingresosHoy < 0 ? 'text-red-400' : 'text-[#E29547]'}`}>
+                <p className={`text-3xl font-black tracking-tight ${ingresosHoy < 0 ? 'text-rose-400' : 'text-white'}`}>
                   {formatCOP(ingresosHoy)}
                 </p>
 
-                <div className="flex items-center gap-2 text-xs text-white/60 mt-2">
-                  <span>Cortes: <strong className="text-white/80">{formatCOP(ingresosServicios)}</strong></span>
-                  <span className="text-[#3A2A1E]">|</span>
-                  <span>Vitrina: <strong className="text-white/80">{formatCOP(ingresosProductos)}</strong></span>
+                <div className="flex items-center gap-2 text-xs text-stone-400 mt-1.5">
+                  <span>Cortes: <strong className="text-stone-300">{formatCOP(ingresosServicios)}</strong></span>
+                  <span className="text-stone-600">|</span>
+                  <span>Vitrina: <strong className="text-stone-300">{formatCOP(ingresosProductos)}</strong></span>
                 </div>
 
                 {/* Barra de progreso de la meta */}
                 <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E]">
-                  <div className="flex justify-between items-center text-xs font-medium text-white/80 mb-1.5">
+                  <div className="flex justify-between items-center text-xs text-stone-300 mb-1.5 font-medium">
                     <span>Meta diaria ({formatCOP(META_DIARIA)})</span>
                     <span className="text-[#E29547] font-bold">{progressPercentage.toFixed(0)}%</span>
                   </div>
-                  <div className="w-full bg-[#2C1E16] rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-[#2C1E16] rounded-full h-2 overflow-hidden border border-[#3A2A1E]/50">
                     <div 
-                      className="bg-gradient-to-r from-[#E29547] to-[#F2A65A] h-2 rounded-full transition-all duration-1000 ease-out" 
+                      className="bg-[#E29547] h-2 rounded-full transition-all duration-700 ease-out" 
                       style={{ width: `${progressPercentage}%` }}
                     />
                   </div>
@@ -577,18 +634,18 @@ export default function Dashboard() {
 
           <button 
             onClick={() => navigate('/caja')}
-            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-white py-2.5 rounded-lg text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
+            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
           >
             <span>Ver Arqueo en Caja</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#E29547]" />
           </button>
         </div>
 
-        {/* Tarjeta 2: Clientes Atendidos */}
-        <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[#E29547]/50">
+        {/* KPI 2: Clientes Atendidos */}
+        <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
                 Clientes Atendidos
               </span>
               <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
@@ -596,33 +653,33 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <p className="text-4xl font-extrabold text-white mt-1">
+            <p className="text-3xl font-black text-white mt-1">
               {clientesAtendidos}
             </p>
-            <p className="text-xs text-white/50 mt-1">
-              Servicios culminados durante la jornada de hoy.
+            <p className="text-xs text-stone-400 mt-1">
+              Servicios culminados durante el día
             </p>
 
             <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between">
-              <span className="text-xs text-white/70">Total en Directorio:</span>
-              <span className="text-sm font-bold text-[#E29547]">{clients.length} clientes</span>
+              <span className="text-xs text-stone-400">Total en Directorio:</span>
+              <span className="text-xs font-bold text-[#E29547]">{clients.length} clientes</span>
             </div>
           </div>
 
           <button 
             onClick={() => navigate('/clientes')}
-            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-white py-2.5 rounded-lg text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
+            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
           >
             <span>Gestionar Directorio</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#E29547]" />
           </button>
         </div>
 
-        {/* Tarjeta 3: Citas Pendientes para Hoy */}
-        <div className="sm:col-span-2 lg:col-span-1 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between transition-colors hover:border-[#E29547]/50">
+        {/* KPI 3: Citas Pendientes para Hoy */}
+        <div className="sm:col-span-2 lg:col-span-1 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
+              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
                 Citas Pendientes (Hoy)
               </span>
               <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
@@ -630,16 +687,16 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <p className="text-4xl font-extrabold text-[#E29547] mt-1">
+            <p className="text-3xl font-black text-[#E29547] mt-1">
               {appointments.length}
             </p>
-            <p className="text-xs text-white/50 mt-1">
-              Reservas agendadas en cola de atencion.
+            <p className="text-xs text-stone-400 mt-1">
+              Reservas agendadas en cola de atención
             </p>
 
             <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between">
-              <span className="text-xs text-white/70">Proxima llegada:</span>
-              <span className="text-xs font-bold text-white">
+              <span className="text-xs text-stone-400">Próxima llegada:</span>
+              <span className="text-xs font-bold text-white truncate max-w-[140px]">
                 {appointments[0] ? `${appointments[0].expectedTime} - ${appointments[0].clientName}` : 'Sin citas en cola'}
               </span>
             </div>
@@ -647,7 +704,7 @@ export default function Dashboard() {
 
           <button 
             onClick={() => navigate('/agenda')}
-            className="mt-4 w-full bg-[#E29547] hover:bg-[#F2A65A] text-white py-2.5 rounded-lg text-xs font-bold transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
+            className="mt-4 w-full bg-[#E29547] hover:bg-[#F2A65A] text-white py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
           >
             <span>Ver Agenda Completa</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -656,41 +713,61 @@ export default function Dashboard() {
 
       </section>
 
-      {/* PROXIMAS CITAS LISTADO RAPIDO */}
+      {/* PRÓXIMAS CITAS (TIMELINE COMPACTO) */}
       {appointments.length > 0 && (
         <section className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
+            <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#E29547]" />
-              Proximas Llegadas Agendadas
-            </h3>
-            <span className="text-xs bg-[#E29547]/20 text-[#E29547] font-semibold px-2 py-0.5 rounded-full">
-              {appointments.length} pendientes
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Próximas Llegadas del Día
+              </h3>
+            </div>
+            <span className="text-xs bg-[#E29547]/15 text-[#E29547] border border-[#E29547]/30 font-bold px-2.5 py-0.5 rounded-full">
+              {appointments.length} en espera
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-            {appointments.slice(0, 3).map(appt => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {appointments.slice(0, 3).map((appt, idx) => (
               <div 
                 key={appt.id} 
-                className="bg-[#1A120D] p-3.5 rounded-xl border border-[#3A2A1E] flex flex-col justify-between hover:border-[#E29547]/50 transition-colors"
+                className={`bg-[#1A120D] p-3.5 rounded-xl border flex flex-col justify-between transition-colors ${
+                  idx === 0 
+                    ? 'border-[#E29547]/60' 
+                    : 'border-[#3A2A1E]'
+                }`}
               >
                 <div>
                   <div className="flex justify-between items-start gap-2">
-                    <h4 className="font-bold text-white text-sm truncate">{appt.clientName}</h4>
-                    <span className="text-xs font-bold text-[#E29547] bg-[#E29547]/15 px-2 py-0.5 rounded shrink-0">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        {idx === 0 && (
+                          <span className="bg-[#E29547] text-white text-[9px] font-bold px-1.5 py-0.2 rounded uppercase">
+                            Siguiente
+                          </span>
+                        )}
+                        <h4 className="font-bold text-white text-sm truncate">
+                          {appt.clientName}
+                        </h4>
+                      </div>
+                      {appt.phone ? (
+                        <a 
+                          href={`tel:${appt.phone}`}
+                          className="text-xs text-stone-400 hover:text-[#E29547] flex items-center gap-1 mt-1 transition-colors"
+                        >
+                          <Phone className="w-3 h-3 text-[#E29547]" />
+                          <span>{appt.phone}</span>
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-stone-600 italic block mt-1">Sin teléfono</span>
+                      )}
+                    </div>
+
+                    <span className="text-xs font-bold text-[#E29547] bg-[#E29547]/15 border border-[#E29547]/30 px-2 py-0.5 rounded shrink-0">
                       {appt.expectedTime}
                     </span>
                   </div>
-                  {appt.phone && (
-                    <a 
-                      href={`tel:${appt.phone}`}
-                      className="text-xs text-white/60 hover:text-[#E29547] flex items-center gap-1 mt-1.5 transition-colors"
-                    >
-                      <Phone className="w-3 h-3 text-[#E29547]" />
-                      <span>{appt.phone}</span>
-                    </a>
-                  )}
                 </div>
               </div>
             ))}
@@ -698,40 +775,40 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* SECCION DE GRAFICAS DE RENDIMIENTO (RECHARTS MOBILE-FIRST) */}
+      {/* GRÁFICAS DE RENDIMIENTO (RECHARTS RESPONSIVE) */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
-        {/* Grafica A: Ingresos Totales vs Gastos Operativos */}
+        {/* Gráfica 1: Ingresos Totales vs Gastos */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 flex flex-col justify-between">
           <div className="mb-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-[#E29547]" />
-                Ingresos vs Gastos
+              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#E29547]" />
+                Ingresos vs. Gastos
               </h3>
-              <span className="text-xs text-white/50">Ultimos 7 dias</span>
+              <span className="text-xs text-stone-400">Últimos 7 días</span>
             </div>
-            <p className="text-xs text-white/60 mt-0.5">
-              Comparativa de facturacion neta vs salidas del negocio
+            <p className="text-xs text-stone-400 mt-0.5">
+              Comparativa de facturación neta vs. salidas operativas
             </p>
           </div>
 
           <div className="h-60 sm:h-72 w-full flex items-center justify-center">
             {isLoadingStats ? (
-              <p className="text-white/40 text-xs">Cargando metricas semanales...</p>
+              <p className="text-stone-500 text-xs">Cargando métricas...</p>
             ) : !statsData.weeklyComparison || statsData.weeklyComparison.length === 0 || !statsData.weeklyComparison.some(d => d.ingresos > 0 || d.gastos > 0) ? (
-              <div className="flex flex-col items-center justify-center p-6 text-center opacity-60 border border-dashed border-[#3A2A1E] rounded-xl w-full h-full">
-                <BarChart3 className="w-8 h-8 text-gray-400 mb-2" />
-                <p className="text-gray-400 text-xs">Sin movimientos en la ultima semana.</p>
+              <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed border-[#3A2A1E] rounded-xl w-full h-full">
+                <BarChart3 className="w-8 h-8 text-stone-600 mb-2" />
+                <p className="text-stone-400 text-xs">Sin movimientos en la última semana.</p>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={statsData.weeklyComparison} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#3A2A1E" vertical={false} />
-                  <XAxis dataKey="day" stroke="#9CA3AF" tick={{ fill: '#9CA3AF', fontSize: 10 }} />
+                  <XAxis dataKey="day" stroke="#78716C" tick={{ fill: '#A8A29E', fontSize: 10 }} />
                   <YAxis 
-                    stroke="#9CA3AF" 
-                    tick={{ fill: '#9CA3AF', fontSize: 10 }} 
+                    stroke="#78716C" 
+                    tick={{ fill: '#A8A29E', fontSize: 10 }} 
                     tickFormatter={(val) => `$${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`} 
                   />
                   <Tooltip 
@@ -748,28 +825,28 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Grafica B: Proporcion Clientes Habituales vs Nuevos */}
+        {/* Gráfica 2: Proporción Clientes Habituales vs Nuevos */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 flex flex-col justify-between">
           <div className="mb-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <PieChartIcon className="w-5 h-5 text-[#E29547]" />
-                Fidelizacion de Clientes
+              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <PieChartIcon className="w-4 h-4 text-[#E29547]" />
+                Fidelización de Clientes
               </h3>
-              <span className="text-xs text-white/50">Habituales vs Nuevos</span>
+              <span className="text-xs text-stone-400">Habituales vs. Nuevos</span>
             </div>
-            <p className="text-xs text-white/60 mt-0.5">
-              Proporcion de retencion y captacion de clientes
+            <p className="text-xs text-stone-400 mt-0.5">
+              Proporción de retención y nuevos clientes atendidos
             </p>
           </div>
 
           <div className="h-60 sm:h-72 w-full flex items-center justify-center">
             {isLoadingStats ? (
-              <p className="text-white/40 text-xs">Cargando proporcion...</p>
+              <p className="text-stone-500 text-xs">Cargando fidelización...</p>
             ) : !statsData.clientProportion || !statsData.clientProportion.some(d => d.value > 0) ? (
-              <div className="flex flex-col items-center justify-center p-6 text-center opacity-60 border border-dashed border-[#3A2A1E] rounded-xl w-full h-full">
-                <PieChartIcon className="w-8 h-8 text-gray-400 mb-2" />
-                <p className="text-gray-400 text-xs">Sin registros de clientes para graficar.</p>
+              <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed border-[#3A2A1E] rounded-xl w-full h-full">
+                <PieChartIcon className="w-8 h-8 text-stone-600 mb-2" />
+                <p className="text-stone-400 text-xs">Sin registros de clientes para graficar.</p>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">

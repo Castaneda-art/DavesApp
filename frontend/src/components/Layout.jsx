@@ -33,7 +33,7 @@ export default function Layout() {
     { name: 'Inicio', path: '/', icon: Home, roles: ['ADMINISTRADORA'], shortName: 'Inicio' },
     { name: 'Caja y Finanzas', path: '/caja', icon: DollarSign, roles: ['ADMINISTRADORA'], shortName: 'Caja' },
     { name: 'Directorio Clientes', path: '/clientes', icon: Users, roles: ['ADMINISTRADORA'], shortName: 'Clientes' },
-    { name: 'Agenda del Dia', path: '/agenda', icon: Calendar, roles: ['ADMINISTRADORA'], shortName: 'Agenda' },
+    { name: 'Agenda del Día', path: '/agenda', icon: Calendar, roles: ['ADMINISTRADORA'], shortName: 'Agenda' },
     { name: 'Vitrina e Inventario', path: '/vitrina', icon: ShoppingBag, roles: ['ADMINISTRADORA'], shortName: 'Vitrina' },
     { name: 'Equipo Colaboradoras', path: '/colaboradoras-admin', icon: UserPlus, roles: ['ADMINISTRADORA'], shortName: 'Equipo' },
     { name: 'Panel Colaboradora', path: '/colaboradora', icon: Scissors, roles: ['ADMINISTRADORA', 'COLABORADORA'], shortName: 'Colab' },
@@ -72,7 +72,7 @@ export default function Layout() {
           <div>
             <h1 className="text-base font-bold text-white tracking-wide leading-tight">DavesApp</h1>
             <span className="text-[10px] font-semibold text-[#E29547] uppercase tracking-wider block">
-              {role === 'ADMINISTRADORA' ? 'Administracion' : 'Colaboradora'}
+              {role === 'ADMINISTRADORA' ? 'Administración' : 'Colaboradora'}
             </span>
           </div>
         </div>
@@ -91,14 +91,14 @@ export default function Layout() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-[#2C1E16] border border-[#3A2A1E] text-white hover:border-[#E29547]/50 active:scale-95 transition-all"
-            aria-label="Menu principal"
+            aria-label="Menú principal"
           >
             {mobileMenuOpen ? <X className="w-5 h-5 text-[#E29547]" /> : <Menu className="w-5 h-5 text-white" />}
           </button>
         </div>
       </header>
 
-      {/* OVERLAY DEL MENU LATERAL MOVIL */}
+      {/* OVERLAY DEL MENÚ LATERAL MÓVIL */}
       {mobileMenuOpen && (
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 md:hidden animate-fade-in"
@@ -116,7 +116,7 @@ export default function Layout() {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-white leading-tight">DavesApp</h2>
-                  <p className="text-xs text-white/60">Menu de gestion</p>
+                  <p className="text-xs text-white/60">Menú de gestión</p>
                 </div>
               </div>
               <button 
@@ -140,10 +140,10 @@ export default function Layout() {
               </div>
             </div>
 
-            {/* Lista navegacion movil */}
+            {/* Lista navegación móvil */}
             <nav className="flex-1 space-y-1.5">
               <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-2 mb-2">
-                Navegacion
+                Navegación
               </p>
               {filteredNavItems.map((item) => {
                 const isActive = location.pathname === item.path;
@@ -169,7 +169,7 @@ export default function Layout() {
 
               <div className="pt-4 mt-4 border-t border-[#3A2A1E]">
                 <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-2 mb-2">
-                  Accesos Publicos
+                  Accesos Públicos
                 </p>
                 <Link
                   to="/publico"
@@ -187,14 +187,14 @@ export default function Layout() {
               </div>
             </nav>
 
-            {/* Logout boton */}
+            {/* Logout botón */}
             <div className="pt-4 border-t border-[#3A2A1E]">
               <button 
                 onClick={handleLogout}
                 className="w-full flex items-center justify-center gap-2.5 p-3 rounded-xl text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all font-semibold text-sm active:scale-95"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Cerrar Sesion</span>
+                <span>Cerrar Sesión</span>
               </button>
             </div>
           </div>
@@ -214,7 +214,7 @@ export default function Layout() {
                 DavesApp
                 <Sparkles className="w-3.5 h-3.5 text-[#E29547]" />
               </h1>
-              <p className="text-xs text-white/60 font-medium">Gestion de Peluqueria</p>
+              <p className="text-xs text-white/60 font-medium">Gestión de Peluquería</p>
             </div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function Layout() {
         {/* Navigation list */}
         <nav className="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto custom-scrollbar">
           <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-3 mb-2">
-            Menu Principal
+            Menú Principal
           </p>
           {filteredNavItems.map((item) => {
             const isActive = location.pathname === item.path;
@@ -263,7 +263,7 @@ export default function Layout() {
 
           <div className="pt-4 mt-4 border-t border-[#3A2A1E]">
             <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wider px-3 mb-2">
-              Kiosko Publico
+              Kiosko Público
             </p>
             <Link
               to="/publico"
@@ -288,7 +288,7 @@ export default function Layout() {
             className="w-full flex items-center justify-center gap-2.5 p-3 rounded-xl text-red-400 bg-red-500/5 hover:bg-red-500/15 border border-red-500/20 transition-all duration-200 font-semibold text-sm active:scale-95"
           >
             <LogOut className="w-4 h-4" />
-            <span>Cerrar Sesion</span>
+            <span>Cerrar Sesión</span>
           </button>
         </div>
       </aside>
@@ -298,7 +298,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      {/* BARRA DE NAVEGACION INFERIOR MOVIL (THUMB ZONE) */}
+      {/* BARRA DE NAVEGACIÓN INFERIOR MÓVIL (THUMB ZONE) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#1A120D]/95 backdrop-blur-lg border-t border-[#3A2A1E] px-2 py-1.5 flex items-center justify-around shadow-[0_-8px_20px_rgba(0,0,0,0.5)]">
         {mobileBottomItems.map((item) => {
           const isActive = location.pathname === item.path;
@@ -321,18 +321,18 @@ export default function Layout() {
           );
         })}
 
-        {/* Boton "Mas" para abrir drawer con todas las opciones */}
+        {/* Botón "Más" para abrir drawer con todas las opciones */}
         <button
           onClick={() => setMobileMenuOpen(true)}
           className={`flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all ${
             mobileMenuOpen ? 'text-[#E29547] scale-105' : 'text-white/60 hover:text-white'
           }`}
-          aria-label="Mas opciones"
+          aria-label="Más opciones"
         >
           <div className="p-1 rounded-lg">
             <Menu className="w-5 h-5" />
           </div>
-          <span className="text-[10px] mt-0.5 font-medium leading-none">Mas</span>
+          <span className="text-[10px] mt-0.5 font-medium leading-none">Más</span>
         </button>
       </nav>
 

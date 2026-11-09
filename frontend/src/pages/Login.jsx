@@ -34,10 +34,10 @@ export default function Login() {
           navigate('/');
         }
       } else {
-        setError(result.message || 'Credenciales invalidas');
+        setError(result.message || 'Credenciales inválidas');
       }
     } catch (err) {
-      setError('Error de conexion con el servidor.');
+      setError('Error de conexión con el servidor.');
     } finally {
       setIsLoading(false);
     }
@@ -49,9 +49,9 @@ export default function Login() {
       style={{ backgroundImage: "url('https://pub-f33fcc608cb6407cb590042f167dab55.r2.dev/barber-shop-attributes-doodle-seamless-pattern_1284-11894.avif')" }}
     >
       {/* Overlay oscuro premium para alto contraste */}
-      <div className="absolute inset-0 bg-[#150E08]/90 backdrop-blur-sm z-0" />
+      <div className="absolute inset-0 bg-[#150E08]/92 backdrop-blur-sm z-0" />
 
-      {/* Tarjeta de Autenticacion */}
+      {/* Tarjeta de Autenticación */}
       <div className="relative z-10 bg-[#2C1E16] p-6 sm:p-10 rounded-3xl shadow-2xl border border-[#3A2A1E] max-w-md w-full mx-auto animate-fade-in my-auto">
         
         {/* Encabezado con Icono de Marca */}
@@ -69,7 +69,7 @@ export default function Login() {
 
         {/* Alerta de Error */}
         {error && (
-          <div className="bg-red-950/40 border border-red-500/40 text-red-300 p-3.5 rounded-xl text-xs sm:text-sm text-center mb-6 font-medium animate-fade-in">
+          <div className="bg-rose-950/40 border border-rose-500/40 text-rose-300 p-3.5 rounded-xl text-xs sm:text-sm text-center mb-6 font-semibold animate-fade-in">
             {error}
           </div>
         )}
@@ -94,7 +94,7 @@ export default function Login() {
           <div>
             <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-[#E29547]" />
-              Contrasena
+              Contraseña
             </label>
             <div className="relative">
               <input 
@@ -121,17 +121,17 @@ export default function Login() {
             className="w-full bg-[#E29547] hover:bg-[#F2A65A] text-white font-bold rounded-xl py-3.5 text-sm sm:text-base shadow-lg shadow-[#E29547]/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
           >
             {isLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-            <span>{isLoading ? 'Autenticando...' : 'Iniciar Sesion'}</span>
+            <span>{isLoading ? 'Autenticando...' : 'Iniciar Sesión'}</span>
           </button>
         </form>
 
-        {/* Acceso Rapido a Vista Cliente */}
+        {/* Acceso Rápido a Vista Cliente */}
         <div className="mt-8 pt-5 border-t border-[#3A2A1E] text-center">
           <Link 
             to="/cliente"
             className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-[#E29547] transition-colors font-medium"
           >
-            <span>Ir al Kiosko Publico (Vista Cliente)</span>
+            <span>Ir al Kiosko Público (Vista Cliente)</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
