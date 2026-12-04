@@ -6,6 +6,10 @@ import {
   Star, 
   AlertCircle, 
   CheckCircle, 
+  CheckCircle2,
+  Scissors,
+  UtensilsCrossed,
+  Moon,
   Image as ImageIcon, 
   ShoppingBag,
   Clock,
@@ -189,7 +193,102 @@ export default function VistaCliente() {
     setStep('PHONE_INPUT');
   };
 
-  const isFree = localStatus?.status === 'LIBRE';
+  const getSalonStatusConfig = (rawStatus) => {
+    if (!rawStatus) {
+      return {
+        key: 'CARGANDO',
+        isFree: false,
+        cardClass: 'bg-zinc-900/90 border-2 border-zinc-700 shadow-lg shadow-black/30',
+        badgeClass: 'bg-zinc-900 border-zinc-700 text-zinc-300',
+        iconWrapClass: 'bg-zinc-800 border-zinc-700 text-zinc-300',
+        dotColor: 'bg-zinc-400',
+        showPing: false,
+        titleClass: 'text-zinc-300',
+        badgeLabel: 'Sincronizando estado',
+        title: 'Consultando disponibilidad...',
+        description: 'Verificando el estado actual del salón en tiempo real.',
+        disabledButtonLabel: 'Verificando disponibilidad...',
+        Icon: Clock,
+      };
+    }
+
+    const normalized = String(rawStatus).trim().toUpperCase();
+
+    if (normalized === 'LIBRE' || normalized === 'DISPONIBLE') {
+      return {
+        key: 'DISPONIBLE',
+        isFree: true,
+        cardClass: 'bg-emerald-950/60 border-2 border-emerald-500/80 shadow-lg shadow-emerald-500/15',
+        badgeClass: 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300',
+        iconWrapClass: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
+        dotColor: 'bg-emerald-400',
+        showPing: true,
+        titleClass: 'text-emerald-300',
+        badgeLabel: 'Disponible ahora',
+        title: 'Disponible — Atención inmediata',
+        description: 'Si ya estás en la sala de espera, presiona el botón para avisarle al barbero.',
+        disabledButtonLabel: 'Tocar Timbre para Atención Inmediata',
+        Icon: CheckCircle2,
+      };
+    }
+
+    if (normalized === 'ALMUERZO' || normalized === 'ALMORZANDO') {
+      return {
+        key: 'ALMORZANDO',
+        isFree: false,
+        cardClass: 'bg-rose-950/60 border-2 border-rose-500/80 shadow-lg shadow-rose-500/15',
+        badgeClass: 'bg-rose-950/80 border-rose-500/50 text-rose-300',
+        iconWrapClass: 'bg-rose-500/20 border-rose-500/40 text-rose-300',
+        dotColor: 'bg-rose-400',
+        showPing: false,
+        titleClass: 'text-rose-300',
+        badgeLabel: 'Horario de almuerzo',
+        title: 'Almorzando — Volvemos pronto',
+        description: 'Estamos en receso de almuerzo. Puedes agendar tu turno para hoy aquí abajo y te atenderemos apenas regresemos.',
+        disabledButtonLabel: 'Timbre pausado durante el almuerzo',
+        Icon: UtensilsCrossed,
+      };
+    }
+
+    if (normalized === 'CERRADO') {
+      return {
+        key: 'CERRADO',
+        isFree: false,
+        cardClass: 'bg-zinc-900/90 border-2 border-zinc-700 shadow-lg shadow-black/30',
+        badgeClass: 'bg-zinc-900 border-zinc-700 text-zinc-300',
+        iconWrapClass: 'bg-zinc-800 border-zinc-700 text-zinc-300',
+        dotColor: 'bg-zinc-400',
+        showPing: false,
+        titleClass: 'text-zinc-300',
+        badgeLabel: 'Salón cerrado',
+        title: 'Cerrado por hoy',
+        description: 'En este momento el salón se encuentra cerrado. Te esperamos en nuestro próximo horario de atención.',
+        disabledButtonLabel: 'Timbre no disponible (Cerrado)',
+        Icon: Moon,
+      };
+    }
+
+    // OCUPADO / ATENDIENDO
+    return {
+      key: 'ATENDIENDO',
+      isFree: false,
+      cardClass: 'bg-amber-950/60 border-2 border-amber-500/80 shadow-lg shadow-amber-500/15',
+      badgeClass: 'bg-amber-950/80 border-amber-500/50 text-amber-300',
+      iconWrapClass: 'bg-amber-500/20 border-amber-500/40 text-amber-300',
+      dotColor: 'bg-amber-400',
+      showPing: false,
+      titleClass: 'text-amber-300',
+      badgeLabel: 'Silla ocupada',
+      title: 'Atendiendo — En servicio',
+      description: 'Por favor, toma asiento. En cuanto se desocupe la silla, el botón del timbre se habilitará de inmediato.',
+      disabledButtonLabel: 'Timbre en espera (En servicio)',
+      Icon: Scissors,
+    };
+  };
+
+  const statusConfig = getSalonStatusConfig(localStatus?.status);
+  const StatusIcon = statusConfig.Icon;
+  const isFree = statusConfig.isFree;
 
   return (
     <div 
@@ -220,6 +319,18 @@ export default function VistaCliente() {
             <p className="text-xs sm:text-sm text-stone-400 mt-1">
               Kiosko digital de atención y recepción
             </p>
+            <div className="mt-3.5 flex justify-center">
+              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold ${statusConfig.badgeClass}`}>
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  {statusConfig.showPing && (
+                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${statusConfig.dotColor}`} />
+                  )}
+                  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${statusConfig.dotColor}`} />
+                </span>
+                <StatusIcon className="w-4 h-4 shrink-0" />
+                <span>{statusConfig.title}</span>
+              </div>
+            </div>
           </div>
 
           {/* Alertas */}
@@ -390,42 +501,58 @@ export default function VistaCliente() {
             </div>
           )}
 
-          {/* HERO PRINCIPAL DEL KIOSKO: EL TIMBRE VIRTUAL COMO PROTAGONISTA */}
-          <section className="bg-gradient-to-b from-[#2C1E16] to-[#1A120D] rounded-3xl border border-[#3A2A1E] p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden">
+          {/* HERO PRINCIPAL DEL KIOSKO: SEMÁFORO DE DISPONIBILIDAD Y TIMBRE VIRTUAL */}
+          <section className={`rounded-3xl p-5 sm:p-8 text-center relative overflow-hidden transition-all duration-300 ${statusConfig.cardClass}`}>
             <div className="max-w-xl mx-auto space-y-4">
               
               {/* Badge de Disponibilidad de la Silla */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A120D] border border-[#3A2A1E] shadow-sm">
-                <span className={`w-2.5 h-2.5 rounded-full ${isFree ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-300">
-                  {isFree ? 'Barbero Disponible para Atención' : 'Silla Ocupada Actualmente'}
+              <div className={`inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border shadow-sm ${statusConfig.badgeClass}`}>
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  {statusConfig.showPing && (
+                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${statusConfig.dotColor}`} />
+                  )}
+                  <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${statusConfig.dotColor}`} />
+                </span>
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  {statusConfig.badgeLabel}
                 </span>
               </div>
 
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  {isFree ? '¡Estamos Listos para Atenderte!' : 'Barbero Atendiendo en Silla'}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-400 mt-1">
-                  {isFree 
-                    ? 'Si ya estás en la sala de espera, presiona el botón para avisarle al barbero.' 
-                    : 'Por favor, toma asiento. En cuanto se desocupe la silla, el botón se habilitará de inmediato.'}
-                </p>
+              {/* Ícono protagonista y Título del Estado */}
+              <div className="flex flex-col items-center gap-3">
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0 shadow-inner ${statusConfig.iconWrapClass}`}>
+                  <StatusIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+                </div>
+
+                <div>
+                  <h2 className={`text-2xl sm:text-3xl font-black tracking-tight leading-tight ${statusConfig.titleClass}`}>
+                    {statusConfig.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-300 mt-1.5 max-w-md mx-auto leading-relaxed">
+                    {statusConfig.description}
+                  </p>
+                </div>
               </div>
 
               {/* BOTÓN PROTAGONISTA DEL TIMBRE */}
-              <div className="py-3">
+              <div className="pt-2">
                 <button
                   onClick={handleRingBell}
                   disabled={isLoading || !isFree}
                   className={`w-full max-w-md mx-auto py-4 sm:py-5 px-5 sm:px-6 rounded-2xl font-black text-base sm:text-lg leading-snug flex items-center justify-center gap-3 transition-all duration-300 shadow-2xl ${
                     isFree
                       ? 'bg-[#E29547] hover:bg-[#F2A65A] text-white shadow-[#E29547]/30 hover:scale-[1.02] active:scale-95'
-                      : 'bg-[#2C1E16] text-stone-500 border border-[#3A2A1E] cursor-not-allowed opacity-60'
+                      : 'bg-zinc-900/70 text-zinc-400 border border-zinc-700/80 cursor-not-allowed opacity-75'
                   }`}
                 >
                   <Bell className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-                  <span>{isLoading ? 'Notificando...' : 'Tocar Timbre para Atención Inmediata'}</span>
+                  <span>
+                    {isLoading
+                      ? 'Notificando...'
+                      : isFree
+                        ? 'Tocar Timbre para Atención Inmediata'
+                        : statusConfig.disabledButtonLabel}
+                  </span>
                 </button>
               </div>
 
