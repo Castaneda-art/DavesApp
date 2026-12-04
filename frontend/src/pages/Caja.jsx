@@ -13,7 +13,8 @@ import {
   Plus,
   Loader2,
   Calendar,
-  Filter
+  Filter,
+  FileDown
 } from 'lucide-react';
 
 export default function Caja() {
@@ -35,6 +36,7 @@ export default function Caja() {
   const [historyFilter, setHistoryFilter] = useState('ALL'); // 'ALL' | 'INCOME' | 'EXPENSE'
   const [cashReceived, setCashReceived] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
 
   const filteredClients = clients.filter(c => 
     c.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -165,6 +167,23 @@ export default function Caja() {
 
   const balanceNetoHoy = totalIngresosHoy - totalGastosHoy;
 
+  const handleExportCierrePDF = async () => {
+    if (isExportingPDF) return;
+    setIsExportingPDF(true);
+    try {
+      const { generarCierreCajaPDF } = await import('../utils/generarCierreCajaPDF');
+      generarCierreCajaPDF({
+        transactions: todaysTransactions,
+        reportDate: new Date(),
+        responsable: localStorage.getItem('salon_name') || '',
+      });
+    } catch (error) {
+      console.error('Error generando Cierre de Caja PDF:', error);
+    } finally {
+      setIsExportingPDF(false);
+    }
+  };
+
   // Cálculo de vuelto
   const amountToPay = parseFloat(formData.amount) || 0;
   const amountGiven = parseFloat(cashReceived) || 0;
@@ -202,28 +221,44 @@ export default function Caja() {
           </p>
         </div>
 
-        {/* SELECTOR SEGMENTADO MÓVIL */}
-        <div className="flex lg:hidden w-full sm:w-auto p-1 bg-[#2C1E16] rounded-xl border border-[#3A2A1E]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           <button
-            onClick={() => setActiveMobileView('form')}
-            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeMobileView === 'form' 
-                ? 'bg-[#E29547] text-white shadow' 
-                : 'text-stone-400 hover:text-white'
-            }`}
+            type="button"
+            onClick={handleExportCierrePDF}
+            disabled={isExportingPDF}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2C1E16] hover:bg-[#3A2A1E] text-white border border-[#E29547]/50 hover:border-[#E29547] text-xs sm:text-sm font-bold shadow-md shadow-black/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#E29547]/20 active:scale-95 disabled:opacity-50"
           >
-            Registrar Movimiento
+            {isExportingPDF ? (
+              <Loader2 className="w-4 h-4 text-[#E29547] animate-spin shrink-0" />
+            ) : (
+              <FileDown className="w-4 h-4 text-[#E29547] shrink-0" />
+            )}
+            <span>{isExportingPDF ? 'Generando PDF...' : 'Descargar Cierre PDF'}</span>
           </button>
-          <button
-            onClick={() => setActiveMobileView('history')}
-            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeMobileView === 'history' 
-                ? 'bg-[#E29547] text-white shadow' 
-                : 'text-stone-400 hover:text-white'
-            }`}
-          >
-            Historial ({transactions.length})
-          </button>
+
+          {/* SELECTOR SEGMENTADO MÓVIL */}
+          <div className="flex lg:hidden w-full sm:w-auto p-1 bg-[#2C1E16] rounded-xl border border-[#3A2A1E]">
+            <button
+              onClick={() => setActiveMobileView('form')}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                activeMobileView === 'form' 
+                  ? 'bg-[#E29547] text-white shadow' 
+                  : 'text-stone-400 hover:text-white'
+              }`}
+            >
+              Registrar Movimiento
+            </button>
+            <button
+              onClick={() => setActiveMobileView('history')}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                activeMobileView === 'history' 
+                  ? 'bg-[#E29547] text-white shadow' 
+                  : 'text-stone-400 hover:text-white'
+              }`}
+            >
+              Historial ({transactions.length})
+            </button>
+          </div>
         </div>
       </header>
 
