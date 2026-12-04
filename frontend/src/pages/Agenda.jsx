@@ -109,7 +109,7 @@ export default function Agenda() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold text-[#E29547] uppercase tracking-wider flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" />
+              <Calendar className="w-4 h-4 shrink-0" />
               Gestión de Turnos
             </span>
             <span className="text-stone-600 text-xs">|</span>
@@ -203,7 +203,7 @@ export default function Agenda() {
       </section>
 
       {/* CONTENEDOR PRINCIPAL DE CITAS */}
-      <section className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 sm:p-7">
+      <section className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6">
         <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#3A2A1E]">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white">
@@ -273,8 +273,8 @@ export default function Agenda() {
                       </span>
                     </div>
 
-                    {/* Bloque de Hora y Telefono */}
-                    <div className="my-3 p-3 bg-[#2C1E16] rounded-xl border border-[#3A2A1E] flex items-center justify-between">
+                    {/* Bloque de Hora y Teléfono */}
+                    <div className="my-3 p-3 bg-[#2C1E16] rounded-xl border border-[#3A2A1E] flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
                           <Clock className="w-4 h-4" />
@@ -290,10 +290,10 @@ export default function Agenda() {
                       {appt.phone ? (
                         <a
                           href={`tel:${appt.phone}`}
-                          className="bg-[#1A120D] hover:bg-[#3A2A1E] text-emerald-400 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 font-bold transition-all active:scale-95"
+                          className="bg-[#1A120D] hover:bg-[#3A2A1E] text-emerald-400 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 font-bold transition-all active:scale-95 shrink-0"
                           title="Llamar al cliente"
                         >
-                          <Phone className="w-3.5 h-3.5" />
+                          <Phone className="w-4 h-4 shrink-0" />
                           <span className="hidden sm:inline">{appt.phone}</span>
                           <span className="sm:hidden">Llamar</span>
                         </a>

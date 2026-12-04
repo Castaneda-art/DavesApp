@@ -376,9 +376,9 @@ export default function Vitrina() {
                   }`}
                 >
                   <div>
-                    {/* Estado & Titulo */}
+                    {/* Estado & Título */}
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2">
+                      <h3 className="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 break-words min-w-0">
                         {product.name}
                       </h3>
 

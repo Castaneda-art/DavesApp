@@ -92,7 +92,7 @@ export default function Clientes() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold text-[#E29547] uppercase tracking-wider flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5" />
+              <Users className="w-4 h-4 shrink-0" />
               Directorio Central
             </span>
           </div>
@@ -154,13 +154,13 @@ export default function Clientes() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         
         {/* FORMULARIO DE REGISTRO */}
-        <div className={`lg:col-span-5 bg-[#2C1E16] p-4 sm:p-6 sm:p-7 rounded-2xl shadow-xl border border-[#3A2A1E] ${
+        <div className={`lg:col-span-5 bg-[#2C1E16] p-4 sm:p-6 rounded-2xl shadow-xl border border-[#3A2A1E] ${
           showMobileForm ? 'block animate-fade-in' : 'hidden lg:block'
         }`}>
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
-                <UserPlus className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
               </div>
               <h2 className="text-base sm:text-lg font-bold text-white">
                 Ficha de Cliente
@@ -243,7 +243,7 @@ export default function Clientes() {
         </div>
 
         {/* DIRECTORIO DE CLIENTES */}
-        <div className="lg:col-span-7 bg-[#2C1E16] p-4 sm:p-6 sm:p-7 rounded-2xl shadow-xl border border-[#3A2A1E] flex flex-col">
+        <div className="lg:col-span-7 bg-[#2C1E16] p-4 sm:p-6 rounded-2xl shadow-xl border border-[#3A2A1E] flex flex-col">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white">
@@ -310,7 +310,7 @@ export default function Clientes() {
                           className="bg-[#2C1E16] hover:bg-[#3A2A1E] text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
                           title="Llamar al cliente"
                         >
-                          <Phone className="w-3.5 h-3.5" />
+                          <Phone className="w-4 h-4 shrink-0" />
                           <span className="hidden sm:inline">{client.phone}</span>
                           <span className="sm:hidden">Llamar</span>
                         </a>

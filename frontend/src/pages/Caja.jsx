@@ -314,13 +314,13 @@ export default function Caja() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         
         {/* PANEL IZQUIERDO: FORMULARIO DE REGISTRO RÁPIDO */}
-        <div className={`lg:col-span-5 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 sm:p-7 ${
+        <div className={`lg:col-span-5 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 ${
           activeMobileView === 'form' ? 'block' : 'hidden lg:block'
         }`}>
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
-                <Plus className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
+                <Plus className="w-5 h-5" />
               </div>
               <h2 className="text-base sm:text-lg font-bold text-white">
                 Registrar Movimiento
@@ -384,7 +384,7 @@ export default function Caja() {
               <div className="p-3.5 sm:p-4 bg-[#1A120D] rounded-xl border border-[#3A2A1E] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-stone-300 flex items-center gap-1.5 uppercase tracking-wider">
-                    <Calculator className="w-3.5 h-3.5 text-[#E29547]" />
+                    <Calculator className="w-4 h-4 text-[#E29547] shrink-0" />
                     Calculadora de Vuelto
                   </span>
                   {amountToPay > 0 && (
@@ -524,7 +524,7 @@ export default function Caja() {
                 {formData.clientCategory === 'HABITUAL' && (
                   <div className="space-y-2.5 bg-[#1A120D] p-3 rounded-xl border border-[#3A2A1E] animate-fade-in">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-stone-500 absolute left-3 top-3" />
+                      <Search className="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input 
                         type="text" 
                         value={searchTerm}
@@ -578,7 +578,7 @@ export default function Caja() {
         </div>
 
         {/* PANEL DERECHO: HISTORIAL DE TRANSACCIONES */}
-        <div className={`lg:col-span-7 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 sm:p-7 flex flex-col max-h-[750px] ${
+        <div className={`lg:col-span-7 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 flex flex-col max-h-[750px] ${
           activeMobileView === 'history' ? 'block' : 'hidden lg:block'
         }`}>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b border-[#3A2A1E]">
@@ -631,7 +631,7 @@ export default function Caja() {
 
           {/* Buscador de Movimientos */}
           <div className="relative mb-3">
-            <Search className="w-3.5 h-3.5 text-stone-500 absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input 
               type="text" 
               placeholder="Buscar movimiento por concepto o monto..."
@@ -662,7 +662,7 @@ export default function Caja() {
                         {tx.description}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-400 mt-0.5">
-                        <span className="text-[#E29547] font-semibold bg-[#E29547]/10 px-1.5 py-0.2 rounded text-[10px]">
+                        <span className="text-[#E29547] font-semibold bg-[#E29547]/10 px-1.5 py-0.5 rounded text-[10px]">
                           {tx.type.replace('_', ' ')}
                         </span>
                         <span>•</span>

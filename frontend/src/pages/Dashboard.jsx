@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Bell, 
@@ -40,11 +40,24 @@ export default function Dashboard() {
   const [isUpdating, setIsUpdating] = useState(false);
 
   const [ingresosHoy, setIngresosHoy] = useState(0);
+  const [allTransactions, setAllTransactions] = useState([]);
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(true);
   const [clientesAtendidos, setClientesAtendidos] = useState(0);
   const [ingresosServicios, setIngresosServicios] = useState(0);
   const [ingresosProductos, setIngresosProductos] = useState(0);
   const [clientWaiting, setClientWaiting] = useState(false);
+
+  const getLocalDateKey = (dateInput = new Date()) => {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return '';
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const todayDateKey = getLocalDateKey(new Date());
+  const [selectedLoyaltyDate, setSelectedLoyaltyDate] = useState(todayDateKey);
 
   // Estados para gráficas de Recharts (HU-13)
   const [statsData, setStatsData] = useState({ weeklyComparison: [], clientProportion: [] });
@@ -82,6 +95,7 @@ export default function Dashboard() {
       const result = await response.json();
       
       if (result.success && result.data) {
+        setAllTransactions(result.data);
         const today = new Date();
         const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
         
@@ -361,6 +375,84 @@ export default function Dashboard() {
   const statusBadge = getStatusBadge(localStatus?.status);
   const progressPercentage = Math.min(Math.max((ingresosHoy / META_DIARIA) * 100, 0), 100);
 
+  // Cálculo diario de Fidelización (Nuevos vs. Recurrentes) por fecha local YYYY-MM-DD sin duplicar clientes
+  const dailyLoyalty = useMemo(() => {
+    const extractClientInfo = (tx) => {
+      const desc = tx?.description || '';
+      const match = desc.match(/\(Atenci[oó]n a:\s*([^)]+)\)/i);
+      const rawName = match?.[1]?.trim();
+      const normalized = rawName ? rawName.toLowerCase() : '';
+      const isGeneric =
+        !normalized ||
+        normalized === 'cliente de paso' ||
+        normalized === 'anónimo' ||
+        normalized === 'anonimo';
+
+      if (!isGeneric) {
+        return { key: `name:${normalized}`, isNamed: true, normalizedName: normalized };
+      }
+      return { key: `tx:${tx.id}`, isNamed: false, normalizedName: null };
+    };
+
+    const priorNamedClients = new Set();
+
+    // Clientes registrados en directorio antes de la fecha seleccionada
+    clients.forEach((c) => {
+      const name = c?.name?.trim().toLowerCase();
+      if (!name || name === 'cliente de paso') return;
+      const createdKey = getLocalDateKey(c.createdAt);
+      if (createdKey && createdKey < selectedLoyaltyDate) {
+        priorNamedClients.add(name);
+      }
+    });
+
+    // Clientes con transacciones previas a la fecha seleccionada
+    allTransactions.forEach((tx) => {
+      if (tx?.type === 'GASTO_LOCAL') return;
+      const txKey = getLocalDateKey(tx.createdAt);
+      if (txKey && txKey < selectedLoyaltyDate) {
+        const info = extractClientInfo(tx);
+        if (info.isNamed) priorNamedClients.add(info.normalizedName);
+      }
+    });
+
+    // Atenciones de la fecha seleccionada (deduplicadas por cliente)
+    const dayClientMap = new Map();
+    allTransactions.forEach((tx) => {
+      if (tx?.type === 'GASTO_LOCAL') return;
+      if (getLocalDateKey(tx.createdAt) !== selectedLoyaltyDate) return;
+
+      const info = extractClientInfo(tx);
+      const isRecurrente =
+        tx.clientCategory === 'HABITUAL' ||
+        (info.isNamed && priorNamedClients.has(info.normalizedName));
+
+      const prev = dayClientMap.get(info.key);
+      if (!prev) {
+        dayClientMap.set(info.key, isRecurrente ? 'RECURRENTE' : 'NUEVO');
+      } else if (isRecurrente) {
+        dayClientMap.set(info.key, 'RECURRENTE');
+      }
+    });
+
+    let nuevos = 0;
+    let recurrentes = 0;
+    dayClientMap.forEach((classification) => {
+      if (classification === 'RECURRENTE') recurrentes += 1;
+      else nuevos += 1;
+    });
+
+    return {
+      nuevos,
+      recurrentes,
+      total: nuevos + recurrentes,
+      chartData: [
+        { name: 'Recurrentes', value: recurrentes },
+        { name: 'Nuevos', value: nuevos },
+      ],
+    };
+  }, [allTransactions, clients, selectedLoyaltyDate]);
+
   return (
     <div className="w-full max-w-7xl mx-auto p-3.5 sm:p-5 md:p-8 space-y-6 animate-fade-in pb-24 md:pb-8">
       
@@ -398,7 +490,7 @@ export default function Dashboard() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold text-[#E29547] uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-4 h-4 shrink-0" />
               Panel de Administración
             </span>
             <span className="text-stone-600 text-xs">|</span>
@@ -592,12 +684,12 @@ export default function Dashboard() {
         {/* KPI 1: Ingresos de Hoy */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold text-stone-300 uppercase tracking-wider">
                 Ingresos de Hoy
               </span>
-              <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5" />
               </div>
             </div>
 
@@ -609,10 +701,10 @@ export default function Dashboard() {
                   {formatCOP(ingresosHoy)}
                 </p>
 
-                <div className="flex items-center gap-2 text-xs text-stone-400 mt-1.5">
-                  <span>Cortes: <strong className="text-stone-300">{formatCOP(ingresosServicios)}</strong></span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-400 mt-1.5">
+                  <span>Cortes: <strong className="text-stone-200">{formatCOP(ingresosServicios)}</strong></span>
                   <span className="text-stone-600">|</span>
-                  <span>Vitrina: <strong className="text-stone-300">{formatCOP(ingresosProductos)}</strong></span>
+                  <span>Vitrina: <strong className="text-stone-200">{formatCOP(ingresosProductos)}</strong></span>
                 </div>
 
                 {/* Barra de progreso de la meta */}
@@ -634,22 +726,22 @@ export default function Dashboard() {
 
           <button 
             onClick={() => navigate('/caja')}
-            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
+            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 border border-[#3A2A1E] flex items-center justify-center gap-1.5"
           >
             <span>Ver Arqueo en Caja</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#E29547]" />
+            <ArrowRight className="w-4 h-4 text-[#E29547] shrink-0" />
           </button>
         </div>
 
         {/* KPI 2: Clientes Atendidos */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold text-stone-300 uppercase tracking-wider">
                 Clientes Atendidos
               </span>
-              <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
-                <Users className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
               </div>
             </div>
 
@@ -660,30 +752,30 @@ export default function Dashboard() {
               Servicios culminados durante el día
             </p>
 
-            <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between">
+            <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between gap-2">
               <span className="text-xs text-stone-400">Total en Directorio:</span>
-              <span className="text-xs font-bold text-[#E29547]">{clients.length} clientes</span>
+              <span className="text-xs font-bold text-[#E29547] shrink-0">{clients.length} clientes</span>
             </div>
           </div>
 
           <button 
             onClick={() => navigate('/clientes')}
-            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all border border-[#3A2A1E] flex items-center justify-center gap-1.5"
+            className="mt-4 w-full bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 border border-[#3A2A1E] flex items-center justify-center gap-1.5"
           >
             <span>Gestionar Directorio</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#E29547]" />
+            <ArrowRight className="w-4 h-4 text-[#E29547] shrink-0" />
           </button>
         </div>
 
         {/* KPI 3: Citas Pendientes para Hoy */}
         <div className="sm:col-span-2 lg:col-span-1 bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold text-stone-300 uppercase tracking-wider">
                 Citas Pendientes (Hoy)
               </span>
-              <div className="w-7 h-7 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center">
-                <Calendar className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#E29547]/15 text-[#E29547] flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5" />
               </div>
             </div>
 
@@ -694,9 +786,9 @@ export default function Dashboard() {
               Reservas agendadas en cola de atención
             </p>
 
-            <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between">
-              <span className="text-xs text-stone-400">Próxima llegada:</span>
-              <span className="text-xs font-bold text-white truncate max-w-[140px]">
+            <div className="mt-4 p-3 bg-[#1A120D] rounded-xl border border-[#3A2A1E] flex items-center justify-between gap-2">
+              <span className="text-xs text-stone-400 shrink-0">Próxima llegada:</span>
+              <span className="text-xs font-bold text-white truncate min-w-0">
                 {appointments[0] ? `${appointments[0].expectedTime} - ${appointments[0].clientName}` : 'Sin citas en cola'}
               </span>
             </div>
@@ -707,7 +799,7 @@ export default function Dashboard() {
             className="mt-4 w-full bg-[#E29547] hover:bg-[#F2A65A] text-white py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
           >
             <span>Ver Agenda Completa</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
@@ -743,7 +835,7 @@ export default function Dashboard() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         {idx === 0 && (
-                          <span className="bg-[#E29547] text-white text-[9px] font-bold px-1.5 py-0.2 rounded uppercase">
+                          <span className="bg-[#E29547] text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0">
                             Siguiente
                           </span>
                         )}
@@ -754,9 +846,9 @@ export default function Dashboard() {
                       {appt.phone ? (
                         <a 
                           href={`tel:${appt.phone}`}
-                          className="text-xs text-stone-400 hover:text-[#E29547] flex items-center gap-1 mt-1 transition-colors"
+                          className="text-xs text-stone-400 hover:text-[#E29547] flex items-center gap-1.5 mt-1 transition-colors"
                         >
-                          <Phone className="w-3 h-3 text-[#E29547]" />
+                          <Phone className="w-4 h-4 text-[#E29547] shrink-0" />
                           <span>{appt.phone}</span>
                         </a>
                       ) : (
@@ -781,12 +873,12 @@ export default function Dashboard() {
         {/* Gráfica 1: Ingresos Totales vs Gastos */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 flex flex-col justify-between">
           <div className="mb-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#E29547]" />
-                Ingresos vs. Gastos
+                <BarChart3 className="w-5 h-5 text-[#E29547] shrink-0" />
+                <span>Ingresos vs. Gastos</span>
               </h3>
-              <span className="text-xs text-stone-400">Últimos 7 días</span>
+              <span className="text-xs text-stone-400 shrink-0">Últimos 7 días</span>
             </div>
             <p className="text-xs text-stone-400 mt-0.5">
               Comparativa de facturación neta vs. salidas operativas
@@ -825,43 +917,85 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Gráfica 2: Proporción Clientes Habituales vs Nuevos */}
+        {/* Gráfica 2: Proporción Clientes Recurrentes vs Nuevos (Por Día) */}
         <div className="bg-[#2C1E16] rounded-2xl shadow-xl border border-[#3A2A1E] p-4 sm:p-6 flex flex-col justify-between">
-          <div className="mb-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                <PieChartIcon className="w-4 h-4 text-[#E29547]" />
-                Fidelización de Clientes
-              </h3>
-              <span className="text-xs text-stone-400">Habituales vs. Nuevos</span>
+          <div className="mb-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <PieChartIcon className="w-5 h-5 text-[#E29547] shrink-0" />
+                  <span>Fidelización de Clientes</span>
+                </h3>
+                <p className="text-xs text-stone-400 mt-0.5">
+                  Clientes nuevos vs. recurrentes atendidos por día
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                <input
+                  type="date"
+                  value={selectedLoyaltyDate}
+                  max={todayDateKey}
+                  onChange={(e) => setSelectedLoyaltyDate(e.target.value || todayDateKey)}
+                  aria-label="Fecha de fidelización"
+                  className="bg-[#1A120D] text-white text-xs font-semibold border border-[#3A2A1E] focus:border-[#E29547] rounded-lg px-2.5 py-1.5 outline-none transition-colors"
+                />
+                {selectedLoyaltyDate !== todayDateKey && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLoyaltyDate(todayDateKey)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#E29547]/15 hover:bg-[#E29547]/25 text-[#E29547] border border-[#E29547]/30 text-xs font-bold transition-colors active:scale-95"
+                  >
+                    Hoy
+                  </button>
+                )}
+              </div>
             </div>
-            <p className="text-xs text-stone-400 mt-0.5">
-              Proporción de retención y nuevos clientes atendidos
-            </p>
+
+            {/* Indicadores diarios compactos */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-[#1A120D] px-3 py-2 rounded-xl border border-[#3A2A1E] flex items-center justify-between gap-2">
+                <span className="text-xs text-stone-400 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#3B82F6] shrink-0" />
+                  Nuevos
+                </span>
+                <span className="text-sm font-black text-white">{dailyLoyalty.nuevos}</span>
+              </div>
+              <div className="bg-[#1A120D] px-3 py-2 rounded-xl border border-[#3A2A1E] flex items-center justify-between gap-2">
+                <span className="text-xs text-stone-400 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#E29547] shrink-0" />
+                  Recurrentes
+                </span>
+                <span className="text-sm font-black text-[#E29547]">{dailyLoyalty.recurrentes}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="h-60 sm:h-72 w-full flex items-center justify-center">
-            {isLoadingStats ? (
-              <p className="text-stone-500 text-xs">Cargando fidelización...</p>
-            ) : !statsData.clientProportion || !statsData.clientProportion.some(d => d.value > 0) ? (
+          <div className="h-56 sm:h-64 w-full flex items-center justify-center">
+            {isLoadingTransactions ? (
+              <p className="text-stone-400 text-xs">Cargando fidelización...</p>
+            ) : dailyLoyalty.total === 0 ? (
               <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed border-[#3A2A1E] rounded-xl w-full h-full">
                 <PieChartIcon className="w-8 h-8 text-stone-600 mb-2" />
-                <p className="text-stone-400 text-xs">Sin registros de clientes para graficar.</p>
+                <p className="text-stone-300 text-xs font-bold">0 nuevos / 0 recurrentes</p>
+                <p className="text-stone-500 text-xs mt-1">
+                  Sin atenciones registradas para {selectedLoyaltyDate}.
+                </p>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={statsData.clientProportion}
+                    data={dailyLoyalty.chartData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
                     cy="45%"
-                    innerRadius={50}
-                    outerRadius={80}
+                    innerRadius={48}
+                    outerRadius={76}
                     paddingAngle={4}
                   >
-                    {statsData.clientProportion.map((entry, index) => (
+                    {dailyLoyalty.chartData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={index === 0 ? '#E29547' : '#3B82F6'} stroke="#2C1E16" strokeWidth={2} />
                     ))}
                   </Pie>

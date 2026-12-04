@@ -78,7 +78,7 @@ export default function Login() {
         <form onSubmit={handleLogin} className="space-y-5">
           <div>
             <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#E29547]" />
+              <User className="w-4 h-4 text-[#E29547] shrink-0" />
               Usuario o Correo
             </label>
             <input 
@@ -93,7 +93,7 @@ export default function Login() {
 
           <div>
             <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#E29547]" />
+              <Lock className="w-4 h-4 text-[#E29547] shrink-0" />
               Contraseña
             </label>
             <div className="relative">
@@ -132,7 +132,7 @@ export default function Login() {
             className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-[#E29547] transition-colors font-medium"
           >
             <span>Ir al Kiosko Público (Vista Cliente)</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-4 h-4 shrink-0" />
           </Link>
         </div>
         

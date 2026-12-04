@@ -256,7 +256,7 @@ export default function VistaCliente() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="300 123 4567"
-                    className="w-full bg-[#1A120D] text-white border border-[#3A2A1E] focus:border-[#E29547] rounded-2xl p-4 text-center text-2xl font-black tracking-widest placeholder:text-stone-700 outline-none transition-all"
+                    className="w-full bg-[#1A120D] text-white border border-[#3A2A1E] focus:border-[#E29547] rounded-2xl p-4 text-center text-xl sm:text-2xl font-black tracking-wider sm:tracking-widest placeholder:text-stone-700 outline-none transition-all"
                   />
                 </div>
 
@@ -369,10 +369,10 @@ export default function VistaCliente() {
               {/* Botón Salir / Finalizar Sesión */}
               <button
                 onClick={handleResetSession}
-                className="flex items-center gap-1.5 bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white px-3 py-2 rounded-xl border border-[#3A2A1E] text-xs font-semibold transition-all"
+                className="flex items-center gap-1.5 bg-[#1A120D] hover:bg-[#3A2A1E] text-stone-300 hover:text-white px-3 py-2 rounded-xl border border-[#3A2A1E] text-xs font-semibold transition-all active:scale-95"
                 title="Cerrar sesión"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4 shrink-0" />
                 <span>Finalizar</span>
               </button>
             </div>
@@ -418,13 +418,13 @@ export default function VistaCliente() {
                 <button
                   onClick={handleRingBell}
                   disabled={isLoading || !isFree}
-                  className={`w-full max-w-md mx-auto py-5 px-6 rounded-2xl font-black text-lg flex items-center justify-center gap-3 transition-all duration-300 shadow-2xl ${
+                  className={`w-full max-w-md mx-auto py-4 sm:py-5 px-5 sm:px-6 rounded-2xl font-black text-base sm:text-lg leading-snug flex items-center justify-center gap-3 transition-all duration-300 shadow-2xl ${
                     isFree
                       ? 'bg-[#E29547] hover:bg-[#F2A65A] text-white shadow-[#E29547]/30 hover:scale-[1.02] active:scale-95'
                       : 'bg-[#2C1E16] text-stone-500 border border-[#3A2A1E] cursor-not-allowed opacity-60'
                   }`}
                 >
-                  <Bell className="w-6 h-6 shrink-0" />
+                  <Bell className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
                   <span>{isLoading ? 'Notificando...' : 'Tocar Timbre para Atención Inmediata'}</span>
                 </button>
               </div>
@@ -463,7 +463,7 @@ export default function VistaCliente() {
                   Selecciona la Hora de Llegada
                 </label>
                 <div className="relative">
-                  <Clock className="w-4 h-4 text-stone-500 absolute left-3.5 top-3.5" />
+                  <Clock className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input 
                     type="time" 
                     required 

@@ -299,7 +299,7 @@ export default function Colaboradora() {
                 </p>
               </div>
               <div className="flex items-center gap-1.5 bg-[#2C1E16] px-3 py-1 rounded-full border border-[#3A2A1E] text-xs font-semibold text-stone-300">
-                <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{transactions.length} servicio(s) hoy</span>
               </div>
             </div>
@@ -321,9 +321,9 @@ export default function Colaboradora() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* Formulario Registrar Servicio (7 cols) */}
-            <div className="lg:col-span-7 bg-[#2C1E16] p-4 sm:p-6 sm:p-7 rounded-2xl border border-[#3A2A1E] shadow-xl">
+            <div className="lg:col-span-7 bg-[#2C1E16] p-4 sm:p-6 rounded-2xl border border-[#3A2A1E] shadow-xl">
               <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#3A2A1E]">
-                <Scissors className="w-4 h-4 text-[#E29547]" />
+                <Scissors className="w-5 h-5 text-[#E29547] shrink-0" />
                 <h3 className="text-base sm:text-lg font-bold text-white">
                   Registrar Servicio Realizado
                 </h3>
@@ -469,10 +469,10 @@ export default function Colaboradora() {
             </div>
 
             {/* Historial de Atenciones de Hoy (5 cols) */}
-            <div className="lg:col-span-5 bg-[#2C1E16] p-4 sm:p-6 sm:p-7 rounded-2xl border border-[#3A2A1E] shadow-xl flex flex-col">
+            <div className="lg:col-span-5 bg-[#2C1E16] p-4 sm:p-6 rounded-2xl border border-[#3A2A1E] shadow-xl flex flex-col">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3A2A1E]">
                 <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#E29547]" />
+                  <Clock className="w-5 h-5 text-[#E29547] shrink-0" />
                   Atenciones de Hoy
                 </h3>
                 <span className="text-xs bg-[#1A120D] px-2.5 py-1 rounded-full text-stone-400 border border-[#3A2A1E]">
@@ -516,7 +516,7 @@ export default function Colaboradora() {
           </div>
 
           {/* CATALOGO DE DISENOS (GALERIA) */}
-          <div className="bg-[#2C1E16] p-4 sm:p-6 sm:p-7 rounded-2xl border border-[#3A2A1E] shadow-xl">
+          <div className="bg-[#2C1E16] p-4 sm:p-6 rounded-2xl border border-[#3A2A1E] shadow-xl">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-[#3A2A1E]">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-[#E29547]/15 rounded-xl border border-[#E29547]/30 text-[#E29547]">
@@ -844,7 +844,7 @@ export default function Colaboradora() {
                       {/* Telefono con boton de llamada */}
                       <div className="bg-[#1A120D] p-3 rounded-xl border border-[#3A2A1E] flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2 text-xs text-stone-300">
-                          <Phone className="w-3.5 h-3.5 text-[#E29547]" />
+                          <Phone className="w-4 h-4 text-[#E29547] shrink-0" />
                           <span>{client.phone || 'Sin teléfono registrado'}</span>
                         </div>
                         {client.phone && (

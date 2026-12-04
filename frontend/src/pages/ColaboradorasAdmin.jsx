@@ -282,7 +282,7 @@ export default function ColaboradorasAdmin() {
 
                   <div className="pt-2 border-t border-[#3A2A1E]/60 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 text-stone-400">
-                      <Phone className="w-3.5 h-3.5 text-[#E29547]" />
+                      <Phone className="w-4 h-4 text-[#E29547] shrink-0" />
                       <span>{c.phone || 'Sin teléfono'}</span>
                     </div>
                     {c.phone && (
@@ -334,7 +334,7 @@ export default function ColaboradorasAdmin() {
                             href={`tel:${c.phone}`} 
                             className="text-stone-300 hover:text-[#E29547] transition-colors flex items-center gap-1.5"
                           >
-                            <Phone className="w-3.5 h-3.5 text-[#E29547]" />
+                            <Phone className="w-4 h-4 text-[#E29547] shrink-0" />
                             <span>{c.phone}</span>
                           </a>
                         ) : (
@@ -348,7 +348,7 @@ export default function ColaboradorasAdmin() {
                       </td>
                       <td className="py-4 text-stone-400">
                         <span className="flex items-center gap-1.5 text-xs">
-                          <Calendar className="w-3.5 h-3.5 text-stone-500" />
+                          <Calendar className="w-4 h-4 text-stone-500 shrink-0" />
                           {new Date(c.createdAt).toLocaleDateString()}
                         </span>
                       </td>
