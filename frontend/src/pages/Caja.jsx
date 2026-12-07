@@ -11,6 +11,9 @@ import {
   Search,
   CheckCircle,
   Plus,
+  Minus,
+  Package,
+  AlertCircle,
   Loader2,
   Calendar,
   Filter,
@@ -21,6 +24,10 @@ export default function Caja() {
   const [activeMobileView, setActiveMobileView] = useState('form'); // 'form' | 'history'
   const [transactions, setTransactions] = useState([]);
   const [clients, setClients] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [productQuantity, setProductQuantity] = useState(1);
+  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     type: 'CORTE',
     amount: '15000',
@@ -74,14 +81,74 @@ export default function Caja() {
     }
   };
 
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch('https://davesapp.onrender.com/api/inventory');
+      const result = await res.json();
+      if (result.success && result.data) {
+        setProducts(result.data);
+      }
+    } catch (error) {
+      console.error('Error fetching inventory products:', error);
+    }
+  };
+
   useEffect(() => {
     fetchTransactions();
     fetchClients();
+    fetchProducts();
   }, []);
+
+  const selectedProduct = products.find(p => p.id === selectedProductId) || null;
+  const sortedProducts = [...products].sort((a, b) => {
+    const aAvail = (Number(a.stock) || 0) > 0 ? 0 : 1;
+    const bAvail = (Number(b.stock) || 0) > 0 ? 0 : 1;
+    if (aAvail !== bAvail) return aAvail - bAvail;
+    return a.name.localeCompare(b.name);
+  });
+
+  const handleSelectProduct = (productId) => {
+    setFormError('');
+    setSelectedProductId(productId);
+    setProductQuantity(1);
+
+    const product = products.find(p => p.id === productId);
+    if (product) {
+      setFormData(prev => ({
+        ...prev,
+        amount: String(Number(product.salePrice) || 0),
+        description: `Venta vitrina: ${product.name} (x1)`
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        amount: '',
+        description: 'Venta artículo de vitrina'
+      }));
+    }
+  };
+
+  const handleQuantityChange = (delta) => {
+    if (!selectedProduct) return;
+    setFormError('');
+    const maxStock = Math.max(1, Number(selectedProduct.stock) || 1);
+    const nextQty = Math.min(Math.max(1, productQuantity + delta), maxStock);
+    setProductQuantity(nextQty);
+    setFormData(prev => ({
+      ...prev,
+      amount: String((Number(selectedProduct.salePrice) || 0) * nextQty),
+      description: `Venta vitrina: ${selectedProduct.name} (x${nextQty})`
+    }));
+  };
 
   const handleTypeChange = (typeId) => {
     let defaultAmount = formData.amount;
     let defaultDesc = formData.description;
+    setFormError('');
+
+    // Limpiar selección de producto al cambiar de tipo de operación
+    setSelectedProductId('');
+    setProductQuantity(1);
 
     if (typeId === 'CORTE') {
       defaultAmount = '15000';
@@ -108,9 +175,26 @@ export default function Caja() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
+
+    if (formData.type === 'VITRINA') {
+      if (!selectedProductId || !selectedProduct) {
+        setFormError('Selecciona un producto de vitrina para registrar la venta.');
+        return;
+      }
+      if (selectedProduct.stock <= 0 || productQuantity > selectedProduct.stock) {
+        setFormError(`Stock insuficiente para ${selectedProduct.name} (disponibles: ${selectedProduct.stock}).`);
+        return;
+      }
+    }
+
     setIsLoading(true);
 
     let submitData = { ...formData };
+    if (formData.type === 'VITRINA' && selectedProductId) {
+      submitData.productId = selectedProductId;
+      submitData.quantity = productQuantity;
+    }
     if (formData.clientCategory === 'HABITUAL' && formData.clientId) {
       const selectedClient = clients.find(c => c.id === formData.clientId);
       if (selectedClient) submitData.clientName = selectedClient.name;
@@ -137,13 +221,21 @@ export default function Caja() {
           clientName: '',
           seasonTag: 'Ninguna'
         });
+        setSelectedProductId('');
+        setProductQuantity(1);
         setCashReceived('');
         if (submitData.clientCategory === 'HABITUAL') {
           fetchClients();
         }
+        if (submitData.type === 'VITRINA') {
+          fetchProducts();
+        }
+      } else {
+        setFormError(result.message || 'No se pudo registrar el movimiento.');
       }
     } catch (error) {
       console.error('Error posting transaction:', error);
+      setFormError('Error de conexión al registrar el movimiento.');
     } finally {
       setIsLoading(false);
     }
@@ -361,6 +453,76 @@ export default function Caja() {
                 })}
               </div>
             </div>
+
+            {/* ALERTA DE VALIDACIÓN */}
+            {formError && (
+              <div className="p-3 bg-rose-950/50 border border-rose-500/40 text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-2 animate-fade-in">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {/* SELECTOR DINÁMICO DE PRODUCTO DE VITRINA */}
+            {formData.type === 'VITRINA' && (
+              <div className="p-3.5 sm:p-4 bg-[#1A120D] rounded-xl border border-[#3A2A1E] space-y-3 animate-fade-in">
+                <label className="block text-xs font-bold text-stone-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Package className="w-4 h-4 text-[#E29547] shrink-0" />
+                  <span>Seleccionar Producto de Vitrina</span>
+                </label>
+
+                <select
+                  required
+                  value={selectedProductId}
+                  onChange={e => handleSelectProduct(e.target.value)}
+                  className="w-full bg-[#2C1E16] text-white text-xs sm:text-sm border border-[#3A2A1E] focus:border-[#E29547] rounded-xl p-2.5 outline-none transition-all"
+                >
+                  <option value="">Selecciona un producto de vitrina...</option>
+                  {sortedProducts.map(prod => {
+                    const isOut = (Number(prod.stock) || 0) <= 0;
+                    return (
+                      <option key={prod.id} value={prod.id} disabled={isOut}>
+                        {prod.name} — {formatCOP(prod.salePrice)} {isOut ? '(Agotado)' : `(${prod.stock} disp.)`}
+                      </option>
+                    );
+                  })}
+                </select>
+
+                {selectedProduct && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#3A2A1E]/70">
+                    <div className="text-xs text-stone-400">
+                      <span className="block text-stone-300 font-semibold">Cantidad</span>
+                      <span className="text-[11px] text-[#E29547] font-bold">
+                        {formatCOP(selectedProduct.salePrice)} c/u · {selectedProduct.stock} disp.
+                      </span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1.5 bg-[#2C1E16] p-1 rounded-xl border border-[#3A2A1E]">
+                      <button
+                        type="button"
+                        onClick={() => handleQuantityChange(-1)}
+                        disabled={productQuantity <= 1}
+                        aria-label="Disminuir cantidad"
+                        className="w-8 h-8 rounded-lg bg-[#1A120D] hover:bg-[#3A2A1E] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="w-8 text-center text-sm font-black text-white">
+                        {productQuantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleQuantityChange(1)}
+                        disabled={productQuantity >= selectedProduct.stock}
+                        aria-label="Aumentar cantidad"
+                        className="w-8 h-8 rounded-lg bg-[#1A120D] hover:bg-[#3A2A1E] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* MONTO */}
             <div>

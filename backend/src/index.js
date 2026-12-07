@@ -200,7 +200,7 @@ app.get('/api/transactions', async (req, res) => {
 });
 
 app.post('/api/transactions', async (req, res) => {
-  const { type, amount, clientCategory, description, clientId, clientName, performedById, productId } = req.body;
+  const { type, amount, clientCategory, description, clientId, clientName, performedById, productId, quantity, cantidad } = req.body;
   try {
     let user = null;
     if (performedById) {
@@ -214,7 +214,36 @@ app.post('/api/transactions', async (req, res) => {
       }
     }
 
-    let finalDescription = description || '';
+    // Validar y descontar stock de vitrina antes de registrar la transacción
+    let vitrinaProduct = null;
+    const vitrinaQty = Math.max(1, parseInt(quantity ?? cantidad ?? 1, 10) || 1);
+
+    if (type === 'VITRINA' && productId) {
+      vitrinaProduct = await prisma.product.findUnique({ where: { id: productId } });
+      if (!vitrinaProduct) {
+        return res.status(404).json({ success: false, message: 'Producto no encontrado en inventario' });
+      }
+      if (vitrinaProduct.stock < vitrinaQty) {
+        return res.status(400).json({
+          success: false,
+          message: `Stock insuficiente para ${vitrinaProduct.name} (disponibles: ${vitrinaProduct.stock})`
+        });
+      }
+
+      const stockUpdate = await prisma.product.updateMany({
+        where: { id: productId, stock: { gte: vitrinaQty } },
+        data: { stock: { decrement: vitrinaQty } }
+      });
+
+      if (stockUpdate.count === 0) {
+        return res.status(400).json({
+          success: false,
+          message: `Stock insuficiente para ${vitrinaProduct.name}`
+        });
+      }
+    }
+
+    let finalDescription = description || (vitrinaProduct ? `Venta vitrina: ${vitrinaProduct.name} (x${vitrinaQty})` : '');
     if (clientCategory === 'HABITUAL' && clientId) {
       await prisma.clientProfile.update({ 
         where: { id: clientId }, 
@@ -245,13 +274,6 @@ app.post('/api/transactions', async (req, res) => {
       } catch (err) {
         console.error('Error auto-creando cliente:', err);
       }
-    }
-
-    if (type === 'VITRINA' && productId) {
-      await prisma.product.update({
-        where: { id: productId },
-        data: { stock: { decrement: 1 } }
-      });
     }
 
     const transaction = await prisma.transaction.create({
