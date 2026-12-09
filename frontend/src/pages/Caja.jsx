@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Plus,
   Minus,
+  X,
   Package,
   AlertCircle,
   Loader2,
@@ -27,6 +28,9 @@ export default function Caja() {
   const [products, setProducts] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState('');
   const [productQuantity, setProductQuantity] = useState(1);
+  const [showExtraVitrina, setShowExtraVitrina] = useState(false);
+  const [extraProductId, setExtraProductId] = useState('');
+  const [extraQuantity, setExtraQuantity] = useState(1);
   const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     type: 'CORTE',
@@ -99,13 +103,38 @@ export default function Caja() {
     fetchProducts();
   }, []);
 
+  const isServiceType = formData.type === 'CORTE' || formData.type === 'TRENZA_PEINADO';
   const selectedProduct = products.find(p => p.id === selectedProductId) || null;
+  const extraProduct = isServiceType && showExtraVitrina
+    ? (products.find(p => p.id === extraProductId) || null)
+    : null;
   const sortedProducts = [...products].sort((a, b) => {
     const aAvail = (Number(a.stock) || 0) > 0 ? 0 : 1;
     const bAvail = (Number(b.stock) || 0) > 0 ? 0 : 1;
     if (aAvail !== bAvail) return aAvail - bAvail;
     return a.name.localeCompare(b.name);
   });
+
+  const handleClearExtraVitrina = () => {
+    setShowExtraVitrina(false);
+    setExtraProductId('');
+    setExtraQuantity(1);
+    setFormError('');
+  };
+
+  const handleSelectExtraProduct = (productId) => {
+    setFormError('');
+    setExtraProductId(productId);
+    setExtraQuantity(1);
+  };
+
+  const handleExtraQuantityChange = (delta) => {
+    if (!extraProduct) return;
+    setFormError('');
+    const maxStock = Math.max(1, Number(extraProduct.stock) || 1);
+    const nextQty = Math.min(Math.max(1, extraQuantity + delta), maxStock);
+    setExtraQuantity(nextQty);
+  };
 
   const handleSelectProduct = (productId) => {
     setFormError('');
@@ -146,9 +175,12 @@ export default function Caja() {
     let defaultDesc = formData.description;
     setFormError('');
 
-    // Limpiar selección de producto al cambiar de tipo de operación
+    // Limpiar selección de producto (principal y opcional) al cambiar de tipo de operación
     setSelectedProductId('');
     setProductQuantity(1);
+    setShowExtraVitrina(false);
+    setExtraProductId('');
+    setExtraQuantity(1);
 
     if (typeId === 'CORTE') {
       defaultAmount = '15000';
@@ -188,6 +220,17 @@ export default function Caja() {
       }
     }
 
+    if (isServiceType && showExtraVitrina && extraProductId) {
+      if (!extraProduct) {
+        setFormError('El producto de vitrina seleccionado no está disponible.');
+        return;
+      }
+      if (extraProduct.stock <= 0 || extraQuantity > extraProduct.stock) {
+        setFormError(`Stock insuficiente para ${extraProduct.name} (disponibles: ${extraProduct.stock}).`);
+        return;
+      }
+    }
+
     setIsLoading(true);
 
     let submitData = { ...formData };
@@ -211,7 +254,45 @@ export default function Caja() {
       const result = await res.json();
       
       if (result.success) {
-        setTransactions([result.data, ...transactions]);
+        const createdTransactions = [result.data];
+        let shouldRefreshProducts = submitData.type === 'VITRINA';
+
+        // Si se incluyó un producto opcional de vitrina junto al servicio, registrarlo como transacción VITRINA separada sin duplicar visitas
+        if (isServiceType && showExtraVitrina && extraProduct) {
+          const extraSubtotal = (Number(extraProduct.salePrice) || 0) * extraQuantity;
+          const extraDesc = submitData.clientName
+            ? `Venta vitrina: ${extraProduct.name} (x${extraQuantity}) (Atención a: ${submitData.clientName})`
+            : `Venta vitrina: ${extraProduct.name} (x${extraQuantity})`;
+
+          const extraRes = await fetch('https://davesapp.onrender.com/api/transactions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              type: 'VITRINA',
+              amount: extraSubtotal,
+              clientCategory: null,
+              clientId: null,
+              clientName: '',
+              description: extraDesc,
+              productId: extraProduct.id,
+              quantity: extraQuantity,
+            }),
+          });
+          const extraResult = await extraRes.json();
+
+          if (extraResult.success) {
+            createdTransactions.unshift(extraResult.data);
+            shouldRefreshProducts = true;
+          } else {
+            setFormError(
+              `Servicio registrado, pero no se pudo descontar ${extraProduct.name}: ${extraResult.message || 'Error de inventario.'}`
+            );
+          }
+        }
+
+        setTransactions([...createdTransactions, ...transactions]);
         setFormData({
           type: 'CORTE',
           amount: '15000',
@@ -223,11 +304,14 @@ export default function Caja() {
         });
         setSelectedProductId('');
         setProductQuantity(1);
+        setShowExtraVitrina(false);
+        setExtraProductId('');
+        setExtraQuantity(1);
         setCashReceived('');
         if (submitData.clientCategory === 'HABITUAL') {
           fetchClients();
         }
-        if (submitData.type === 'VITRINA') {
+        if (shouldRefreshProducts) {
           fetchProducts();
         }
       } else {
@@ -276,8 +360,10 @@ export default function Caja() {
     }
   };
 
-  // Cálculo de vuelto
-  const amountToPay = parseFloat(formData.amount) || 0;
+  // Cálculo combinado y vuelto
+  const serviceAmount = parseFloat(formData.amount) || 0;
+  const extraVitrinaSubtotal = extraProduct ? (Number(extraProduct.salePrice) || 0) * extraQuantity : 0;
+  const amountToPay = serviceAmount + extraVitrinaSubtotal;
   const amountGiven = parseFloat(cashReceived) || 0;
   const changeToReturn = amountGiven - amountToPay;
 
@@ -540,6 +626,114 @@ export default function Caja() {
                 className="w-full bg-[#1A120D] text-white text-lg font-black border border-[#3A2A1E] focus:border-[#E29547] rounded-xl p-3 placeholder:text-stone-600 outline-none transition-all"
               />
             </div>
+
+            {/* BLOQUE OPCIONAL: AÑADIR PRODUCTO DE VITRINA JUNTO AL SERVICIO */}
+            {isServiceType && (
+              <div>
+                {!showExtraVitrina ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowExtraVitrina(true)}
+                    className="w-full py-2.5 px-3.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-800/80 border border-dashed border-zinc-700 hover:border-[#E29547]/60 text-zinc-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-[#E29547] shrink-0" />
+                    <span>+ Añadir producto de vitrina (opcional)</span>
+                  </button>
+                ) : (
+                  <div className="p-3.5 bg-zinc-900/80 rounded-xl border border-zinc-700/80 space-y-3 animate-fade-in">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-1.5">
+                        <ShoppingBag className="w-4 h-4 text-[#E29547] shrink-0" />
+                        <span>Producto de Vitrina (Opcional)</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearExtraVitrina}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-zinc-400 hover:text-rose-400 transition-colors"
+                      >
+                        <X className="w-4 h-4 shrink-0" />
+                        <span>Quitar</span>
+                      </button>
+                    </div>
+
+                    <select
+                      value={extraProductId}
+                      onChange={e => handleSelectExtraProduct(e.target.value)}
+                      className="w-full bg-zinc-950/80 text-white text-xs sm:text-sm border border-zinc-700 focus:border-[#E29547] rounded-xl p-2.5 outline-none transition-all"
+                    >
+                      <option value="">Selecciona un producto de vitrina...</option>
+                      {sortedProducts.map(prod => {
+                        const isOut = (Number(prod.stock) || 0) <= 0;
+                        return (
+                          <option key={prod.id} value={prod.id} disabled={isOut}>
+                            {prod.name} — {formatCOP(prod.salePrice)} {isOut ? '(Agotado)' : `(${prod.stock} disp.)`}
+                          </option>
+                        );
+                      })}
+                    </select>
+
+                    {extraProduct && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+                        <div className="text-xs text-zinc-400">
+                          <span className="block text-zinc-200 font-semibold">Cantidad</span>
+                          <span className="text-[11px] text-[#E29547] font-bold">
+                            {formatCOP(extraProduct.salePrice)} c/u · {extraProduct.stock} disp.
+                          </span>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 bg-zinc-950/80 p-1 rounded-xl border border-zinc-700">
+                          <button
+                            type="button"
+                            onClick={() => handleExtraQuantityChange(-1)}
+                            disabled={extraQuantity <= 1}
+                            aria-label="Disminuir cantidad del producto"
+                            className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-8 text-center text-sm font-black text-white">
+                            {extraQuantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleExtraQuantityChange(1)}
+                            disabled={extraQuantity >= extraProduct.stock}
+                            aria-label="Aumentar cantidad del producto"
+                            className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* DESGLOSE COMBINADO (SERVICIO + VITRINA = TOTAL A COBRAR) */}
+                {extraProduct && (
+                  <div className="mt-3 p-3.5 bg-[#1A120D] rounded-xl border border-[#E29547]/40 space-y-1.5 animate-fade-in">
+                    <div className="flex items-center justify-between text-xs text-zinc-400">
+                      <span>Servicio ({formData.type === 'CORTE' ? 'Corte' : 'Peinado'})</span>
+                      <span className="font-bold text-zinc-200">{formatCOP(serviceAmount)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-zinc-400">
+                      <span className="truncate pr-2">
+                        Producto Vitrina ({extraProduct.name} x{extraQuantity})
+                      </span>
+                      <span className="font-bold text-zinc-200 shrink-0">{formatCOP(extraVitrinaSubtotal)}</span>
+                    </div>
+                    <div className="pt-2 mt-1 border-t border-[#3A2A1E] flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-white">
+                        Total a Cobrar
+                      </span>
+                      <span className="text-lg font-black text-[#E29547]">
+                        {formatCOP(amountToPay)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* CALCULADORA DE VUELTO TÁCTIL */}
             {formData.type !== 'GASTO_LOCAL' && (
